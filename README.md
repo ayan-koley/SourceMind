@@ -50,7 +50,8 @@ An AI-powered, source-grounded research assistant (NotebookLM-style) built with 
 
 ## High-Level Design (HLD)
 
-![SourceMind Architecture](./souremind.png)
+<img width="1717" height="1124" alt="SourceMind Architecture" src="https://github.com/user-attachments/assets/b7f272ea-7e4f-428c-8e93-5019287b59f3" />
+
 
 ---
 
