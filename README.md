@@ -69,6 +69,9 @@ SourceMind/
 │       │   ├── config/
 │       │   │   ├── env.ts                # Zod-validated environment variables
 │       │   │   └── clients.ts            # Prisma, Redis, Qdrant, Cloudinary, and Groq (AI SDK) clients
+│       │   ├── controllers/
+│       │   │   ├── index.controller.ts   # Ingestion, source status, and source deletion handlers
+│       │   │   └── notebook.controller.ts # Notebook creation and source listing handlers
 │       │   ├── schemas/
 │       │   │   └── index.ts              # Zod request/response validation schemas
 │       │   ├── routes/
@@ -93,3 +96,33 @@ SourceMind/
 ```
 
 > **Note:** Keep new backend files inside these flat `apps/server/src/` folders, and add `apps/web/` at the `apps/` level when you're ready to build the frontend.
+
+---
+
+## Ingestion API (implemented)
+
+Start the local PostgreSQL, Redis, and Qdrant services from `apps/server/docker-compose.yml`, configure `apps/server/.env`, then apply the Prisma migration and start the API:
+
+```bash
+docker compose --env-file apps/server/.env -f apps/server/docker-compose.yml up -d
+npm --workspace=apps/server run prisma:generate
+npm --workspace=apps/server run prisma:migrate
+npm run dev:server
+```
+
+The API starts a BullMQ indexing worker in the same process. The first indexing run downloads the configured Hugging Face Transformers embedding model. File sources require valid Cloudinary credentials; the worker fetches files through Cloudinary's signed download API so restricted delivery URLs do not block indexing. Web sources use Crawl4AI Cloud and require `CRAWL4AI_API_KEY`; a local crawler container is not required.
+
+### Endpoints
+
+| Method | Path | Body / result |
+| :--- | :--- | :--- |
+| `POST` | `/notebooks` | JSON `{ "title": "Research" }`; returns the new notebook and ID. |
+| `POST` | `/index/text` | JSON `{ "notebookId": "...", "text": "...", "title": "Optional title" }`. |
+| `POST` | `/index/youtube` | JSON `{ "notebookId": "...", "url": "https://www.youtube.com/watch?v=..." }`. Uses available English captions. |
+| `POST` | `/index/web` | JSON `{ "notebookId": "...", "url": "https://example.com/article" }`. Crawled by Crawl4AI. |
+| `POST` | `/index/pdf` or `/index/txt` | `multipart/form-data` with `notebookId` and `file`; uploads to Cloudinary. Maximum size is `MAX_UPLOAD_MB`. |
+| `GET` | `/index/:sourceId` | Source status, error, chunk count, and metadata. |
+| `GET` | `/notebooks/:notebookId/sources` | Sources belonging to the notebook. |
+| `DELETE` | `/index/:sourceId` | Removes source vectors, stored file (if any), and database record. |
+
+Ingestion requests return `202 Accepted` with a `sourceId` and queue job ID. Poll the status endpoint until the source reaches `READY` or `FAILED`. The current MVP API does not yet include authentication or notebook sharing, so run it only in a trusted development environment until those controls are implemented.
