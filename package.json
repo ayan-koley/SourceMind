@@ -1,0 +1,14 @@
+{
+  "name": "sourcemind",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:server": "npm --workspace=apps/server run dev",
+    "build:server": "npm --workspace=apps/server run build",
+    "start:server": "npm --workspace=apps/server run start",
+    "typecheck": "npm --workspace=apps/server run typecheck"
+  }
+}
