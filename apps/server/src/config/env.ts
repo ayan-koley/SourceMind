@@ -21,6 +21,7 @@ const envSchema = z.object({
   CLOUDINARY_API_KEY: z.string().optional().default(''),
   CLOUDINARY_API_SECRET: z.string().optional().default(''),
   GROQ_API_KEY: z.string().optional().default(''),
+  GROQ_CHAT_MODEL: z.string().default('openai/gpt-oss-20b'),
   CRAWL4AI_URL: z.string().url().default('https://api.crawl4ai.com'),
   CRAWL4AI_API_KEY: z.string().optional().default(''),
 });
