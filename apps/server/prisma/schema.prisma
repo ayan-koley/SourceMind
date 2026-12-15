@@ -22,12 +22,18 @@ enum SourceStatus {
   FAILED
 }
 
+enum ChatRole {
+  USER
+  ASSISTANT
+}
+
 model Notebook {
-  id        String   @id @default(cuid())
-  title     String   @default("Untitled notebook")
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id        String        @id @default(cuid())
+  title     String        @default("Untitled notebook")
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
   sources   Source[]
+  messages  ChatMessage[]
 
   @@map("notebooks")
 }
@@ -51,4 +57,17 @@ model Source {
 
   @@index([notebookId, status])
   @@map("sources")
+}
+
+model ChatMessage {
+  id         String   @id @default(cuid())
+  notebookId String
+  notebook   Notebook @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+  role       ChatRole
+  content    String   @db.Text
+  citations  Json?
+  createdAt  DateTime @default(now())
+
+  @@index([notebookId, createdAt])
+  @@map("chat_messages")
 }
