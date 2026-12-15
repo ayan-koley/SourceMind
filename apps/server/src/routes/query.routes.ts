@@ -1,6 +1,12 @@
-// TODO: Grounded query and history routes. See /IMPLEMENTATION_PLAN.md, Phase 4.
-// Steps:
-// 1. Validate query requests and verify notebook access.
-// 2. Call rag.service.ts and stream/return answer plus citation metadata.
-// 3. Add paginated notebook chat-history retrieval.
-// 4. Persist messages through the service layer, not directly in the route.
+// Register grounded RAG query and chat history routes mounted under /query.
+import { Router } from 'express';
+import { createQuery, getChatHistory } from '../controllers/query.controller.js';
+
+const router = Router();
+
+// Ask a grounded question against a notebook (supports JSON and SSE streaming).
+router.post('/', createQuery);
+// Fetch cursor-paginated conversation history for a notebook.
+router.get('/:notebookId/messages', getChatHistory);
+
+export default router;
