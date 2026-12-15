@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import multer from 'multer';
 import { env } from '../config/clients.js';
-import { createSource, deleteSource, getSourceStatus } from '../controllers/index.controller.js';
+import { createSource, deleteSource, getSourceStatus, reindexSource } from '../controllers/index.controller.js';
 import { sourceTypeParamSchema } from '../schemas/index.js';
 
 const router = Router();
@@ -17,6 +17,7 @@ router.post('/:sourceType', (req, res, next) => {
     upload.single('file')(req, res, (error) => error ? next(error) : next());
   } else next();
 }, createSource);
+router.post('/:sourceId/reindex', reindexSource);
 router.get('/:sourceId', getSourceStatus);
 router.delete('/:sourceId', deleteSource);
 
