@@ -71,7 +71,8 @@ SourceMind/
 │       │   │   └── clients.ts            # Prisma, Redis, Qdrant, Cloudinary, and Groq (AI SDK) clients
 │       │   ├── controllers/
 │       │   │   ├── index.controller.ts   # Ingestion, source status, and source deletion handlers
-│       │   │   └── notebook.controller.ts # Notebook creation and source listing handlers
+│       │   │   ├── notebook.controller.ts # Notebook creation and source listing handlers
+│       │   │   └── query.controller.ts   # Grounded query and chat history handlers
 │       │   ├── schemas/
 │       │   │   └── index.ts              # Zod request/response validation schemas
 │       │   ├── routes/
@@ -83,6 +84,7 @@ SourceMind/
 │       │   │   ├── notebook.service.ts   # Notebook & sharing business logic (Prisma)
 │       │   │   ├── storage.service.ts    # Cloudinary upload/fetch helpers
 │       │   │   ├── queue.service.ts      # BullMQ job producer
+│       │   │   ├── embeddings.ts         # Shared Hugging Face embedding model
 │       │   │   └── rag.service.ts        # LangChain retrieval + Qdrant/RRF + Vercel AI SDK (Groq)
 │       │   ├── workers/
 │       │   │   ├── index.worker.ts       # BullMQ worker: chunk, embed, Qdrant upsert, Prisma update
@@ -122,7 +124,20 @@ The API starts a BullMQ indexing worker in the same process. The first indexing 
 | `POST` | `/index/web` | JSON `{ "notebookId": "...", "url": "https://example.com/article" }`. Crawled by Crawl4AI. |
 | `POST` | `/index/pdf` or `/index/txt` | `multipart/form-data` with `notebookId` and `file`; uploads to Cloudinary. Maximum size is `MAX_UPLOAD_MB`. |
 | `GET` | `/index/:sourceId` | Source status, error, chunk count, and metadata. |
+| `POST` | `/index/:sourceId/reindex` | Reprocesses an existing source using current parsers and location metadata. |
 | `GET` | `/notebooks/:notebookId/sources` | Sources belonging to the notebook. |
 | `DELETE` | `/index/:sourceId` | Removes source vectors, stored file (if any), and database record. |
 
 Ingestion requests return `202 Accepted` with a `sourceId` and queue job ID. Poll the status endpoint until the source reaches `READY` or `FAILED`. The current MVP API does not yet include authentication or notebook sharing, so run it only in a trusted development environment until those controls are implemented.
+
+### Query API (implemented)
+
+`POST /query` answers from chunks whose Qdrant payload `notebookId` matches the request and whose source status is `READY`. Before search, Groq rewrites the question with recent chat history, writes a step-back question, splits it into at most three sub-questions, and drafts a hypothetical source passage (HyDE). Each variant is embedded with the same local Hugging Face model used at index time. Qdrant returns a candidate list per variant, reciprocal rank fusion keeps the top 8 chunks, and Groq writes the answer using only those excerpts with inline markers such as `[1]`. User and assistant messages, including citation metadata, are stored in PostgreSQL. Apply the chat-message migration with `npm --workspace=apps/server run prisma:migrate` before the first query.
+
+| Method | Path | Body / result |
+| :--- | :--- | :--- |
+| `POST` | `/query` | JSON `{ "notebookId": "...", "query": "...", "sourceIds": ["optional"], "stream": false }`. Returns `answer`, `citations`, `messageId`, `userMessageId`, and `insufficientEvidence`. |
+| `POST` | `/query` with `"stream": true` | Server-sent events. `token` events carry `{ "text" }` deltas. The final `done` event carries the same JSON body as the non-streaming response. Failures after the stream opens arrive as an `error` event. |
+| `GET` | `/query/:notebookId/messages` | Query `limit` (1–100, default 50) and optional `cursor`. Returns the page oldest-first and `nextCursor` for the next older page. |
+
+`sourceIds` limits retrieval to those notebook sources. When retrieval finds no excerpts, the API still stores the turn and returns `insufficientEvidence: true` with an explicit message instead of calling the model. Answering from retrieved chunks requires `GROQ_API_KEY`. `GROQ_CHAT_MODEL` selects the Groq model and defaults to `llama-3.3-70b-versatile`.
