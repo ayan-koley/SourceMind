@@ -6,6 +6,7 @@ import { closeQueue } from './services/queue.service.js';
 import { indexWorker } from './workers/index.worker.js';
 import indexRoutes from './routes/index.routes.js';
 import notebookRoutes from './routes/notebook.routes.js';
+import queryRoutes from './routes/query.routes.js';
 import { errorMiddleware } from './middleware/error.middleware.js';
 
 const app = express();
@@ -18,6 +19,7 @@ app.use(express.json({ limit: '10mb' }));
 app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'sourcemind-server' }));
 app.use('/notebooks', notebookRoutes);
 app.use('/index', indexRoutes);
+app.use('/query', queryRoutes);
 
 // Register error handling after routes so it can format errors passed through Express.
 app.use(errorMiddleware);
