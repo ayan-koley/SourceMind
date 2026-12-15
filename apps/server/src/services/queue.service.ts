@@ -19,6 +19,14 @@ export async function enqueueIndexing(sourceId: string): Promise<string> {
   return job.id ?? `source-${sourceId}`;
 }
 
+export async function removeInactiveIndexJob(sourceId: string): Promise<void> {
+  const existing = await indexQueue.getJob(`source-${sourceId}`);
+  if (!existing) return;
+  const state = await existing.getState();
+  if (state === 'active') throw new Error('This source is already being indexed.');
+  await existing.remove();
+}
+
 export async function closeQueue(): Promise<void> {
   await indexQueue.close();
 }
