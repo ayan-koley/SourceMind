@@ -3,7 +3,7 @@ import type { Request, Response } from 'express';
 // Get the database, vector database, and validated settings used by these handlers.
 import { prisma, qdrant, env } from '../config/clients.js';
 // Import the function that creates an asynchronous indexing job.
-import { enqueueIndexing } from '../services/queue.service.js';
+import { enqueueIndexing, removeInactiveIndexJob } from '../services/queue.service.js';
 // Import helpers for saving uploaded files and removing them during cleanup.
 import { deleteSourceFile, uploadSourceFile } from '../services/storage.service.js';
 // Import runtime validators for request bodies and route parameters.
@@ -185,6 +185,33 @@ export async function getSourceStatus(req: Request, res: Response): Promise<void
 }
 
 // Remove a source from the vector index, file storage, and PostgreSQL.
+// Requeue an existing source so it receives current extraction and location metadata.
+export async function reindexSource(req: Request, res: Response): Promise<void> {
+  const params = sourceIdParamSchema.safeParse(req.params);
+  if (!params.success) { badRequest(res, params.error); return; }
+  const sourceId = params.data.sourceId;
+  const source = await prisma.source.findUnique({ where: { id: sourceId }, select: { id: true } });
+  if (!source) { res.status(404).json({ error: 'Source not found.' }); return; }
+
+  let markedPending = false;
+  try {
+    // Remove retained completed or failed jobs so the stable job ID can be reused.
+    await removeInactiveIndexJob(sourceId);
+    // Exclude the source from queries until its refreshed vectors are ready.
+    await prisma.source.update({ where: { id: sourceId }, data: { status: 'PENDING', error: null } });
+    markedPending = true;
+    const jobId = await enqueueIndexing(sourceId);
+    res.status(202).json({ sourceId, status: 'PENDING', jobId });
+  } catch (error) {
+    // Mark the source failed if it was reset but the replacement job could not be queued.
+    if (markedPending) {
+      await prisma.source.update({ where: { id: sourceId }, data: { status: 'FAILED', error: 'Could not enqueue indexing job.' } });
+    }
+    const message = error instanceof Error ? error.message : 'Unable to reindex source.';
+    res.status(message.includes('already being indexed') ? 409 : 503).json({ error: message });
+  }
+}
+
 export async function deleteSource(req: Request, res: Response): Promise<void> {
   // Validate the source ID from the request path.
   const params = sourceIdParamSchema.safeParse(req.params);
