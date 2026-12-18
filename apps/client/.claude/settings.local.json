@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install *)",
+      "Bash(find . -name \"react\" -type d -maxdepth 4 -not -path \"*/\\\\.vite*\")",
+      "Bash(node -e \"console.log\\(require\\('./node_modules/react/package.json'\\).version\\)\")",
+      "Bash(node -e \"console.log\\(require\\('C:/Users/ayan/Desktop/Projects/SourceMind/node_modules/react/package.json'\\).version\\)\")",
+      "Bash(node -e \"const rr = require\\('react-router'\\); console.log\\(Object.keys\\(rr\\).join\\(', '\\)\\)\")",
+      "Bash(node -e \"console.log\\('react:', require\\('react/package.json'\\).version\\); console.log\\('react-router:', require\\('react-router/package.json'\\).version\\); console.log\\('@shadcn/react:', require\\('@shadcn/react/package.json'\\).version\\); console.log\\('lucide-react:', require\\('lucide-react/package.json'\\).version\\)\")",
+      "Bash(node -e \"console.log\\('cn imported:', typeof require\\('cn'\\)\\); console.log\\('Available in node_modules:', 'cn' in require\\('node_modules'\\) ? 'yes' : 'no'\\)\")",
+      "Bash(timeout 60 npm run dev)",
+      "Bash(npx tsc *)",
+      "Bash(npx vite *)"
+    ]
+  }
+}
