@@ -36,17 +36,30 @@
 //   return <Dashboard onOpenNotebook={(id) => navigate(`/notebooks/${encodeURIComponent(id)}`)} />
 // }
 
-import { Routes, Route } from "react-router";
-import Dashboard from "./pages/Dashboard";
-import Notebook from "./pages/NotebookWorkspace";
+// import { Routes, Route } from "react-router";
+// import Dashboard from "./pages/Dashboard";
+// import Notebook from "./pages/NotebookWorkspace";
 
-function App() {
+// function App() {
+//   return (
+//     <Routes>
+//       <Route path="/" element={<Dashboard />} />
+//       <Route path="/notebook/:id" element={<Notebook />} />
+//     </Routes>
+//   );
+// }
+
+// export default App;
+
+import React from 'react'
+import { Outlet } from 'react-router';
+
+const App = () => {
   return (
-    <Routes>
-      <Route path="/" element={<Dashboard />} />
-      <Route path="/notebook/:id" element={<Notebook />} />
-    </Routes>
+    <main className="flex-1 md:p-6">
+      <Outlet />
+    </main>
   );
 }
 
-export default App;
+export default App
