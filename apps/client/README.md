@@ -1,75 +1,85 @@
-# React + TypeScript + Vite
+# sourcemind — Complete Project Guide, Architecture & Routing
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**sourcemind** is a dark-themed, source-grounded workspace (NotebookLM-style) built with React, TypeScript, Tailwind CSS, and shadcn/ui. It supports notebook management, source ingestion, grounded chat with clickable inline citations, authentication flows, and a 404 fallback.
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 1. Folder Structure (TypeScript)
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
-
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
+```text
+sourcemind/
+├── public/
+│   ├── logo.svg                         # Geodesic node logo (#FF385C)
+│   └── logo.png                         # Public brand mark fallback
+│
+├── src/
+│   ├── assets/
+│   │   └── logo.png                     # Imported brand asset
+│   │
+│   ├── components/
+│   │   ├── ui/                          # shadcn/ui primitives
+│   │   │   ├── button.tsx
+│   │   │   ├── card.tsx
+│   │   │   ├── dialog.tsx               # "New notebook" & "Add source" modals
+│   │   │   ├── input.tsx
+│   │   │   ├── label.tsx
+│   │   │   ├── scroll-area.tsx
+│   │   │   ├── badge.tsx                # Source type & citation [1] pills
+│   │   │   ├── separator.tsx
+│   │   │   └── toast.tsx                # Bottom-right toast stack
+│   │   │
+│   │   ├── layout/
+│   │   │   ├── Navbar.tsx               # Logo, route nav, user menu
+│   │   │   └── AppShell.tsx             # Shared dark zinc-950 wrapper
+│   │   │
+│   │   ├── brand/
+│   │   │   └── BrandLogo.tsx            # Inline SVG + "sourcemind" wordmark
+│   │   │
+│   │   ├── notebooks/
+│   │   │   ├── NotebookCard.tsx         # Title, source count, updated date, delete
+│   │   │   ├── CreateNotebookDialog.tsx
+│   │   │   └── NotebookSearch.tsx
+│   │   │
+│   │   └── workspace/                   # 3-pane /notebook/:id workspace
+│   │       ├── SourcesPanel.tsx         # Left pane: source list + add/delete
+│   │       ├── AddSourceDialog.tsx      # Paste text / URL / note upload
+│   │       ├── ChatPanel.tsx            # Center pane: messages + grounded Q&A input
+│   │       ├── CitationBadge.tsx        # Clickable [1], [2] badge
+│   │       └── SourceViewer.tsx         # Right pane: passage highlight & scroll
+│   │
+│   ├── pages/
+│   │   ├── HomePage.tsx                 # /              ("Get started" hero)
+│   │   ├── SignInPage.tsx               # /sign-in       (email + password)
+│   │   ├── SignUpPage.tsx               # /sign-up       (name + email + password)
+│   │   ├── NotebooksPage.tsx            # /notebooks     (grid list + search + create)
+│   │   ├── NotebookDetailPage.tsx       # /notebook/:id  (3-pane citation workspace)
+│   │   └── NotFoundPage.tsx             # *              (dark editorial 404 + diagnostics)
+│   │
+│   ├── context/
+│   │   ├── AuthContext.tsx              # Session state, sign in/up/out
+│   │   └── NotebookContext.tsx          # Notebooks, sources, active citation state
+│   │
+│   ├── data/
+│   │   └── seedNotebooks.ts             # Mock notebooks, sources & chunked passages
+│   │
+│   ├── lib/
+│   │   ├── utils.ts                     # shadcn cn() helper (clsx + tailwind-merge)
+│   │   └── retrieval.ts                 # Keyword/chunk matcher returning citations
+│   │
+│   ├── routes/
+│   │   └── AppRouter.tsx                # React Router v6 route definitions
+│   │
+│   ├── types/
+│   │   └── notebook.ts                  # Notebook, Source, Chunk, Message & Citation types
+│   │
+│   ├── App.tsx
+│   ├── main.tsx
+│   └── index.css                        # Tailwind directives + dark CSS variables
+│
+├── components.json                      # shadcn/ui configuration
+├── index.html
+├── package.json
+├── postcss.config.js
+├── tailwind.config.ts
+├── tsconfig.json
+└── vite.config.ts
