@@ -8,11 +8,14 @@ import indexRoutes from './routes/index.routes.js';
 import notebookRoutes from './routes/notebook.routes.js';
 import queryRoutes from './routes/query.routes.js';
 import { errorMiddleware } from './middleware/error.middleware.js';
+import { toNodeHandler } from "better-auth/node"
+import { auth } from './utils/auth.js';
 
 const app = express();
 const env = loadEnv();
 
 app.use(cors());
+app.all("/api/auth/{*any}", toNodeHandler(auth)); // better-auth routes
 app.use(express.json({ limit: '10mb' }));
 
 
