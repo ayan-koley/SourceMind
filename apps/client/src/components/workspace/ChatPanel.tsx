@@ -1,0 +1,137 @@
+import React, { useRef, useEffect } from 'react';
+import { MessageSquare, Send, Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { renderMessageWithCitations } from '@/components/workspace/CitationBadge';
+import type { ChatMessage, Citation } from '@/context/NotebookContext';
+
+interface ChatPanelProps {
+  messages: ChatMessage[];
+  starterQuestions: string[];
+  query: string;
+  isThinking: boolean;
+  onQueryChange: (q: string) => void;
+  onSend: (text?: string) => void;
+  onCiteClick: (cite: Citation) => void;
+}
+
+export function ChatPanel({
+  messages,
+  starterQuestions,
+  query,
+  isThinking,
+  onQueryChange,
+  onSend,
+  onCiteClick,
+}: ChatPanelProps) {
+  const chatEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, isThinking]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSend();
+  };
+
+  return (
+    <section className="flex flex-col border-b border-zinc-900 bg-zinc-950 lg:col-span-5 lg:border-b-0 lg:border-r lg:border-zinc-900 lg:overflow-hidden">
+      <div className="flex items-center justify-between border-b border-zinc-900 px-4 py-3">
+        <div className="flex items-center gap-2">
+          <MessageSquare className="h-3.5 w-3.5 text-zinc-400" />
+          <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+            Grounded Q&A
+          </span>
+        </div>
+        <span className="text-[11px] text-zinc-500">Click any [n] citation to inspect</span>
+      </div>
+
+      <ScrollArea className="flex-1">
+        <div className="px-4 py-4 space-y-4">
+          {messages.map((msg) => (
+            <div
+              key={msg.id}
+              className={
+                msg.role === 'user'
+                  ? 'ml-auto max-w-[85%] rounded-xl border border-zinc-800 bg-zinc-900 px-4 py-2.5 text-sm text-zinc-100'
+                  : 'max-w-[95%] rounded-xl border border-zinc-800/70 bg-zinc-900/40 px-4 py-3 text-sm leading-relaxed text-zinc-200'
+              }
+            >
+              {msg.role === 'assistant' ? (
+                <div>
+                  {renderMessageWithCitations(msg.text, msg.citations, onCiteClick)}
+                  {msg.citations && msg.citations.length > 0 && (
+                    <div className="mt-3 flex flex-wrap gap-1.5 border-t border-zinc-800/60 pt-2.5">
+                      {msg.citations.map((c) => (
+                        <button
+                          key={c.num}
+                          type="button"
+                          onClick={() => onCiteClick(c)}
+                          className="inline-flex items-center gap-1 rounded border border-zinc-800 bg-zinc-950 px-2 py-0.5 text-[11px] text-zinc-400 transition-colors hover:border-[#FF385C]/50 hover:text-zinc-200"
+                        >
+                          <span className="font-mono text-[#FF6B85]">[{c.num}]</span>
+                          <span className="truncate max-w-[140px]">{c.sourceTitle}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <span>{msg.text}</span>
+              )}
+            </div>
+          ))}
+
+          {isThinking && (
+            <div className="inline-flex items-center gap-2 rounded-xl border border-zinc-800/70 bg-zinc-900/40 px-4 py-2.5 text-xs text-zinc-400">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#FF385C]" />
+              Retrieving matching passages...
+            </div>
+          )}
+          <div ref={chatEndRef} />
+        </div>
+      </ScrollArea>
+
+      {/* Starter questions */}
+      {starterQuestions.length > 0 && (
+        <div className="border-t border-zinc-900/80 px-4 py-2 flex flex-wrap gap-1.5">
+          {starterQuestions.map((q) => (
+            <button
+              key={q}
+              type="button"
+              onClick={() => onSend(q)}
+              className="rounded-full border border-zinc-800 bg-zinc-900/60 px-2.5 py-1 text-[11px] text-zinc-400 transition-colors hover:border-zinc-700 hover:text-zinc-200"
+            >
+              {q}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Input */}
+      <form
+        onSubmit={handleSubmit}
+        className="border-t border-zinc-900 p-3 flex items-center gap-2"
+      >
+        <Input
+          placeholder="Ask a question grounded in your sources..."
+          value={query}
+          onChange={(e) => onQueryChange(e.target.value)}
+          disabled={isThinking}
+          className="border-zinc-800 bg-zinc-950 text-zinc-100 placeholder:text-zinc-500"
+        />
+        <Button
+          type="submit"
+          size="icon"
+          disabled={!query.trim() || isThinking}
+          aria-label="Send question"
+          className="bg-[#FF385C] text-white hover:bg-[#e12e4f] shrink-0"
+        >
+          <Send className="h-4 w-4" />
+        </Button>
+      </form>
+    </section>
+  );
+}

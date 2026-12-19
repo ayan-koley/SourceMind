@@ -1,49 +1,41 @@
-import { createBrowserRouter } from "react-router";
-import App from "../App";
-import Dashboard from "@/pages/Dashboard";
-import NotebookWorkspace from "@/pages/NotebookWorkspace";
-import Layout from "@/components/AuthLayout/Layout";
-import SignupPage from "@/pages/signup/SignupPage";
-import LoginPage from "@/pages/login/LoginPage";
+import { createBrowserRouter } from 'react-router';
+import App from '@/App';
+import { HomePage } from '@/pages/HomePage';
+import { SignInPage } from '@/pages/SignInPage';
+import { SignUpPage } from '@/pages/SignUpPage';
+import { NotebooksPage } from '@/pages/NotebooksPage';
+import { NotebookDetailPage } from '@/pages/NotebookDetailPage';
+import { NotFoundPage } from '@/pages/NotFoundPage';
 
 export const router = createBrowserRouter([
   {
-    path: "/",
+    path: '/',
     element: <App />,
     children: [
       {
-        path: "sign-up",
-        element: (
-          <Layout isAuthenticateRequired={false}>
-            <SignupPage />
-          </Layout>
-        ),
+        index: true,
+        element: <HomePage />,
       },
       {
-        path: "sign-in",
-        element: (
-          <Layout isAuthenticateRequired={false}>
-            <LoginPage />
-          </Layout>
-        ),
+        path: 'sign-in',
+        element: <SignInPage />,
       },
       {
-        path: "notebooks",
-        element: (
-          <Layout isAuthenticateRequired={true}>
-            <Dashboard />
-          </Layout>
-        ),
+        path: 'sign-up',
+        element: <SignUpPage />,
       },
       {
-        path: "/notebooks/:id",
-        element: (
-          <Layout isAuthenticateRequired={true}>
-            <NotebookWorkspace />
-          </Layout>
-        ),
-      }
-    ]
+        path: 'notebooks',
+        element: <NotebooksPage />,
+      },
+      {
+        path: 'notebook/:id',
+        element: <NotebookDetailPage />,
+      },
+      {
+        path: '*',
+        element: <NotFoundPage />,
+      },
+    ],
   },
-  
 ]);
