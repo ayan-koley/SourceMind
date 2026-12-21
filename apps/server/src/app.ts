@@ -14,15 +14,18 @@ import { auth } from './utils/auth.js';
 const app = express();
 const env = loadEnv();
 
-app.use(cors());
+app.use(cors({
+  origin: 'http://localhost:5173',
+  credentials: true,
+}));
 app.all("/api/auth/{*any}", toNodeHandler(auth)); // better-auth routes
 app.use(express.json({ limit: '10mb' }));
 
 
-app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'sourcemind-server' }));
-app.use('/notebooks', notebookRoutes);
-app.use('/index', indexRoutes);
-app.use('/query', queryRoutes);
+app.get('/api/health', (_req, res) => res.json({ status: 'ok', service: 'sourcemind-server' }));
+app.use('/api/notebooks', notebookRoutes);
+app.use('/api/index', indexRoutes);
+app.use('/api/query', queryRoutes);
 
 // Register error handling after routes so it can format errors passed through Express.
 app.use(errorMiddleware);
