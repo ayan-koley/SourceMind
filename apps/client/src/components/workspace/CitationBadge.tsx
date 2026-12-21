@@ -12,7 +12,7 @@ export function CitationBadge({ citation, onClick }: CitationBadgeProps) {
       type="button"
       onClick={() => onClick(citation)}
       title={`Jump to ${citation.sourceTitle} — ${citation.section}`}
-      className="mx-0.5 inline-flex h-[18px] min-w-[20px] items-center justify-center rounded border border-[#FF385C]/40 bg-[#FF385C]/15 px-1 font-mono text-[10px] font-medium text-[#FF6B85] align-middle transition-colors hover:bg-[#FF385C] hover:text-white"
+      className="mx-0.5 inline-flex h-[18px] min-w-[20px] items-center justify-center rounded border border-[#1f6feb]/40 bg-[#FFC91F]/15 px-1 font-mono text-[10px] font-medium text-[#79c0ff] align-middle transition-colors hover:bg-[#FFC91F] hover:text-white"
     >
       {citation.num}
     </button>
