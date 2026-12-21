@@ -101,7 +101,7 @@ export function CreateNotebookDialog({
             </Button>
             <Button
               type="submit"
-              className="bg-[#FF385C] text-white hover:bg-[#e12e4f]"
+              className="bg-[#FFC91F] text-[#20150c] hover:bg-[#e5b31b]"
             >
               Create notebook
             </Button>
