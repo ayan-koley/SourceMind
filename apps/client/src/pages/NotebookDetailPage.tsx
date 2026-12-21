@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router';
-import { ArrowLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft, ChevronRight, PanelLeft, PanelRight } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { Badge } from '@/components/ui/badge';
@@ -16,7 +16,7 @@ import { NotFoundPage } from '@/pages/NotFoundPage';
 export function NotebookDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { getNotebookById, toggleSource, addSource, appendMessage } = useNotebooks();
+  const { getNotebookById, addSource, appendMessage } = useNotebooks();
 
   const notebook = id ? getNotebookById(id) : undefined;
 
@@ -24,14 +24,18 @@ export function NotebookDetailPage() {
     notebook?.sources[0]?.id ?? null
   );
   const [highlightedPassageId, setHighlightedPassageId] = useState<string | null>(null);
+  const [selectedCitation, setSelectedCitation] = useState<Citation | null>(null);
   const [query, setQuery] = useState('');
   const [isThinking, setIsThinking] = useState(false);
   const [addSourceOpen, setAddSourceOpen] = useState(false);
+  const [sourcesOpen, setSourcesOpen] = useState(true);
+  const [viewerOpen, setViewerOpen] = useState(true);
 
   useEffect(() => {
     if (notebook) {
       setActiveSourceId(notebook.sources[0]?.id ?? null);
       setHighlightedPassageId(null);
+      setSelectedCitation(null);
     }
   }, [notebook?.id]);
 
@@ -53,6 +57,8 @@ export function NotebookDetailPage() {
   }
 
   const handleCiteClick = (cite: Citation) => {
+    setViewerOpen(true);
+    setSelectedCitation(cite);
     setActiveSourceId(cite.sourceId);
     setHighlightedPassageId(cite.passageId);
   };
@@ -98,7 +104,7 @@ export function NotebookDetailPage() {
   return (
     <AppShell className="flex flex-col lg:h-screen lg:overflow-hidden">
       {/* Top workspace header */}
-      <header className="flex h-14 shrink-0 items-center justify-between border-b border-zinc-900 bg-zinc-950 px-4">
+      <header className="flex h-14 shrink-0 items-center justify-between border-b border-zinc-800 bg-zinc-950 px-4">
         <div className="flex items-center gap-3 min-w-0">
           <Button
             variant="ghost"
@@ -125,21 +131,30 @@ export function NotebookDetailPage() {
           <span className="hidden md:inline">
             {activeSources.length}/{notebook.sources.length} sources active
           </span>
+          <Button variant="ghost" size="icon" aria-label="Toggle sources panel" aria-pressed={sourcesOpen} onClick={() => setSourcesOpen(!sourcesOpen)}>
+            <PanelLeft className="h-4 w-4" />
+          </Button>
+          <Button variant="ghost" size="icon" aria-label="Toggle source viewer" aria-pressed={viewerOpen} onClick={() => setViewerOpen(!viewerOpen)}>
+            <PanelRight className="h-4 w-4" />
+          </Button>
         </div>
       </header>
 
       {/* 3-pane workspace */}
-      <div className="grid flex-1 grid-cols-1 lg:grid-cols-12 lg:overflow-hidden">
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row lg:overflow-hidden">
+        {sourcesOpen && <div className="flex min-h-0 flex-col lg:w-1/4 lg:shrink-0">
         <SourcesPanel
           sources={notebook.sources}
           activeSourceId={activeSourceId}
           onSelectSource={(srcId) => {
+            setViewerOpen(true);
+            setSelectedCitation(null);
             setActiveSourceId(srcId);
             setHighlightedPassageId(null);
           }}
-          onToggleSource={(srcId) => toggleSource(notebook.id, srcId)}
           onAddSourceClick={() => setAddSourceOpen(true)}
         />
+        </div>}
 
         <ChatPanel
           messages={notebook.initialMessages}
@@ -151,11 +166,14 @@ export function NotebookDetailPage() {
           onCiteClick={handleCiteClick}
         />
 
+        {viewerOpen && <div className="flex min-h-0 flex-col lg:w-1/3 lg:shrink-0">
         <SourceViewer
           source={selectedSource}
+          citation={selectedCitation}
           highlightedPassageId={highlightedPassageId}
           onSelectPassage={setHighlightedPassageId}
         />
+        </div>}
       </div>
 
       <AddSourceDialog
