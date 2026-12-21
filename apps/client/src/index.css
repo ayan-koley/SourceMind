@@ -5,6 +5,20 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@theme {
+  --color-zinc-50: #f0f6fc;
+  --color-zinc-100: #f0f6fc;
+  --color-zinc-200: #e6edf3;
+  --color-zinc-300: #c9d1d9;
+  --color-zinc-400: #8b949e;
+  --color-zinc-500: #8b949e;
+  --color-zinc-600: #6e7681;
+  --color-zinc-700: #484f58;
+  --color-zinc-800: #30363d;
+  --color-zinc-900: #161b22;
+  --color-zinc-950: #0d1117;
+}
+
 @theme inline {
   --font-sans: "Geist Variable", sans-serif;
   --font-heading: "Geist Variable", sans-serif;
@@ -44,25 +58,25 @@
 
 :root {
   font-family: "Geist Variable", sans-serif;
-  color-scheme: light;
-  --background: #f4f6f5;
-  --foreground: #252b28;
-  --card: #ffffff;
-  --card-foreground: #303733;
-  --popover: #ffffff;
-  --popover-foreground: #303733;
-  --primary: #303733;
-  --primary-foreground: #ffffff;
-  --secondary: #eef1ef;
-  --secondary-foreground: #39413c;
-  --muted: #eef1ef;
-  --muted-foreground: #737d76;
-  --accent: #f0f2ef;
-  --accent-foreground: #303733;
-  --destructive: #b44545;
-  --border: #e2e7e3;
-  --input: #e2e7e3;
-  --ring: #b8903d;
+  color-scheme: dark;
+  --background: #0d1117;
+  --foreground: #e6edf3;
+  --card: #161b22;
+  --card-foreground: #e6edf3;
+  --popover: #161b22;
+  --popover-foreground: #e6edf3;
+  --primary: #FFC91F;
+  --primary-foreground: #20150c;
+  --secondary: #21262d;
+  --secondary-foreground: #c9d1d9;
+  --muted: #21262d;
+  --muted-foreground: #8b949e;
+  --accent: #21262d;
+  --accent-foreground: #e6edf3;
+  --destructive: #f85149;
+  --border: #30363d;
+  --input: #30363d;
+  --ring: #FFC91F;
   --radius: 0.8rem;
   --sidebar: #202123;
   --sidebar-foreground: #f5f5f2;
@@ -85,6 +99,13 @@ body,
   margin: 0;
 }
 
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100vh;
+}
+
 body {
   min-width: 320px;
   background: var(--background);
@@ -98,6 +119,36 @@ button,
 input,
 textarea {
   font: inherit;
+}
+
+.hero-stars {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 420px;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, transparent, black 15%, black 65%, transparent);
+}
+
+.hero-stars span {
+  position: absolute;
+  border-radius: 50%;
+  background: #79c0ff;
+  box-shadow: 0 0 8px #58a6ff;
+  animation: star-drift linear infinite;
+}
+
+@keyframes star-drift {
+  0% { transform: translateX(-45px); opacity: 0; }
+  20%, 75% { opacity: 0.7; }
+  100% { transform: translateX(65px); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-stars span {
+    animation: none;
+    opacity: 0.35;
+  }
 }
 
 ::selection {
