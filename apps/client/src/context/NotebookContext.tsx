@@ -9,6 +9,9 @@ export interface Passage {
 }
 
 export interface SourceItem {
+  sourceUrl?: string;
+  sourceFile?: File;
+  status?: 'processing' | 'ready' | 'failed';
   id: string;
   title: string;
   type: 'Markdown' | 'PDF' | 'Note' | 'URL' | string;
@@ -17,6 +20,10 @@ export interface SourceItem {
 }
 
 export interface Citation {
+  snippet?: string;
+  pageNumber?: number;
+  url?: string | null;
+  sourceType?: string;
   num: number;
   sourceId: string;
   sourceTitle: string;
@@ -98,13 +105,13 @@ export function NotebookProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const addSource = useCallback((nbId: string, newSrc: SourceItem) => {
-    // setNotebooks((prev) =>
-    //   prev.map((nb) =>
-    //     nb.id !== nbId
-    //       ? nb
-    //       : { ...nb, updatedAt: 'Just now', sources: [...nb.sources, newSrc] }
-    //   )
-    // );
+    setNotebooks((prev) => prev.map((nb) =>
+      nb.id !== nbId ? nb : {
+        ...nb,
+        updatedAt: 'Just now',
+        sources: [...(nb.sources ?? []), newSrc],
+      }
+    ));
   }, []);
 
   const appendMessage = useCallback((nbId: string, msg: ChatMessage) => {
