@@ -1,13 +1,38 @@
 import { Link, useNavigate } from 'react-router';
 import { LogOut, Plus } from 'lucide-react';
 import { BrandLogo } from '@/components/brand/BrandLogo';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/context/AuthContext';
 import { authClient } from '@/lib/auth-client';
 
 interface NavbarProps {
   variant?: 'marketing' | 'app';
   onCreateNotebookClick?: () => void;
+}
+
+function GitHubButton() {
+  return (
+    <a
+      href="https://github.com/ayan-koley"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Ayan Koley on GitHub (opens in a new tab)"
+      className={buttonVariants({ variant: 'outline', size: 'sm', className: 'gap-1.5 border-zinc-700 text-zinc-100' })}
+    >
+      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.53v-2.07c-3.1.67-3.75-1.32-3.75-1.32-.51-1.29-1.24-1.64-1.24-1.64-1.01-.69.08-.67.08-.67 1.12.08 1.71 1.15 1.71 1.15.99 1.7 2.6 1.21 3.23.93.1-.72.39-1.21.7-1.49-2.48-.28-5.09-1.24-5.09-5.52 0-1.22.44-2.21 1.14-2.99-.11-.28-.49-1.42.11-2.95 0 0 .93-.3 3.05 1.14a10.6 10.6 0 0 1 5.56 0c2.12-1.44 3.05-1.14 3.05-1.14.6 1.53.22 2.67.11 2.95.71.78 1.14 1.77 1.14 2.99 0 4.29-2.62 5.24-5.11 5.52.4.35.76 1.03.76 2.08V22c0 .29.2.63.77.52A11.1 11.1 0 0 0 12 .9Z" />
+      </svg>
+      GitHub
+    </a>
+  );
+}
+
+function getInitials(name: string) {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length > 1) return (words[0][0] + words[1][0]).toUpperCase();
+  return (words[0] ?? '?').slice(0, 2).toUpperCase();
 }
 
 export function Navbar({ variant = 'app', onCreateNotebookClick }: NavbarProps) {
@@ -24,8 +49,9 @@ export function Navbar({ variant = 'app', onCreateNotebookClick }: NavbarProps) 
             <BrandLogo size={22} />
           </Link>
           <div className="flex items-center gap-2">
+            <GitHubButton />
             {user ? (
-              <Button size="sm" onClick={() => navigate('/notebooks')}>
+              <Button size="sm" onClick={() => navigate('/notebooks')} className={'cursor-pointer'}>
                 Open notebooks
               </Button>
             ) : (
@@ -35,7 +61,7 @@ export function Navbar({ variant = 'app', onCreateNotebookClick }: NavbarProps) 
                 </Button>
                 <Button
                   size="sm"
-                  className="bg-[#FF385C] text-white hover:bg-[#e12e4f]"
+                  className="bg-[#FFC91F] text-[#20150c] hover:bg-[#e5b31b]"
                   onClick={() => navigate('/sign-up')}
                 >
                   Get started
@@ -50,7 +76,7 @@ export function Navbar({ variant = 'app', onCreateNotebookClick }: NavbarProps) 
 
   return (
     <header className="sticky top-0 z-30 border-b border-zinc-900 bg-zinc-950/90 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
+      <div className="flex h-14 w-full items-center justify-between px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-6">
           <Link to="/" className="focus:outline-none">
             <BrandLogo size={22} />
@@ -62,30 +88,35 @@ export function Navbar({ variant = 'app', onCreateNotebookClick }: NavbarProps) 
           </nav>
         </div>
         <div className="flex items-center gap-2.5">
-          {user && (
-            <span className="hidden text-xs text-zinc-400 sm:inline">{user.name}</span>
-          )}
+          <GitHubButton />
           {onCreateNotebookClick && (
             <Button
               size="sm"
-              className="bg-[#FF385C] text-white hover:bg-[#e12e4f]"
+              className="bg-[#FFC91F] text-[#20150c] hover:bg-[#e5b31b]"
               onClick={onCreateNotebookClick}
             >
               <Plus className="h-3.5 w-3.5" />
               New notebook
             </Button>
           )}
-          <Button
-            variant="ghost"
-            size="icon"
-            title="Sign out"
-            onClick={() => {
-              signOut();
-              navigate('/sign-in');
-            }}
-          >
-            <LogOut className="h-4 w-4" />
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Account menu">
+              <Avatar>
+                <AvatarFallback className="bg-[#30A14E] text-xs font-semibold text-white">
+                  {getInitials(user?.name ?? '')}
+                </AvatarFallback>
+              </Avatar>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => {
+                signOut();
+                navigate('/sign-in');
+              }}>
+                <LogOut className="h-4 w-4" />
+                Log out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
     </header>
