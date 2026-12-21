@@ -1,6 +1,29 @@
 import type { Notebook } from '@/context/NotebookContext';
+import { mockSearchResponse } from '@/data/mockSearchResponse';
+import { searchResponseToMessage } from '@/lib/chat-response';
 
 export const INITIAL_NOTEBOOKS: Notebook[] = [
+  {
+    id: 'nb-citation-preview',
+    title: 'Deep Learning — Citation Preview',
+    updatedAt: 'Just now',
+    sources: [{
+      id: 'mock-syllabus',
+      title: 'BCA SEM VII Soft Computing syllabus (1).pdf',
+      type: 'PDF',
+      enabled: true,
+      passages: mockSearchResponse.citations.map((citation) => ({
+        id: `mock-syllabus-chunk-${citation.chunkIndex}`,
+        section: `Page ${citation.location?.pageNumber ?? '?'}`,
+        text: citation.snippet,
+      })),
+    }],
+    starterQuestions: [],
+    initialMessages: [
+      { id: 'mock-query', role: 'user', text: 'What are the Deep Learning course units?', citations: [] },
+      searchResponseToMessage(mockSearchResponse),
+    ],
+  },
   {
     id: 'nb-agent-arch',
     title: 'Autonomous Coding Agent Architecture',
