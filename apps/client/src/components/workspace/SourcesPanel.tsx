@@ -1,6 +1,5 @@
-import { Plus, FileCode2, FileText, StickyNote, Layers } from 'lucide-react';
+import { Plus, FileCode2, FileText, StickyNote, Layers, Loader2, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import type { SourceItem } from '@/context/NotebookContext';
@@ -15,7 +14,6 @@ interface SourcesPanelProps {
   sources: SourceItem[];
   activeSourceId: string | null;
   onSelectSource: (sourceId: string) => void;
-  onToggleSource: (sourceId: string) => void;
   onAddSourceClick: () => void;
 }
 
@@ -23,14 +21,13 @@ export function SourcesPanel({
   sources,
   activeSourceId,
   onSelectSource,
-  onToggleSource,
   onAddSourceClick,
 }: SourcesPanelProps) {
   const activeCount = sources.filter((s) => s.enabled).length;
 
   return (
-    <aside className="flex flex-col border-b border-zinc-900 bg-zinc-950 lg:col-span-3 lg:border-b-0 lg:border-r lg:border-zinc-900 lg:overflow-hidden">
-      <div className="flex items-center justify-between border-b border-zinc-900 px-4 py-3">
+    <aside className="flex min-h-0 flex-1 flex-col border-b border-zinc-800 bg-zinc-950 lg:border-b-0 lg:border-r lg:border-zinc-800 lg:overflow-hidden">
+      <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-3">
         <div className="flex items-center gap-2">
           <Layers className="h-3.5 w-3.5 text-zinc-400" />
           <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
@@ -40,7 +37,7 @@ export function SourcesPanel({
         <Button
           size="sm"
           variant="outline"
-          className="h-7 px-2.5 text-xs border-zinc-800 bg-transparent text-zinc-100 hover:bg-zinc-900"
+          className="h-7 px-2.5 text-xs border-zinc-800 bg-transparent text-zinc-100 hover:bg-zinc-900 cursor-pointer"
           onClick={onAddSourceClick}
         >
           <Plus className="h-3.5 w-3.5" />
@@ -56,7 +53,7 @@ export function SourcesPanel({
               <Button
                 size="sm"
                 variant="link"
-                className="mt-1 text-xs text-[#FF6B85]"
+                className="mt-1 text-xs text-[#79c0ff]"
                 onClick={onAddSourceClick}
               >
                 Paste your first note
@@ -65,6 +62,8 @@ export function SourcesPanel({
           ) : (
             sources.map((src) => {
               const isSelectedForView = src.id === activeSourceId;
+              const status = src.status ?? 'ready';
+              const StatusIcon = status === 'processing' ? Loader2 : status === 'failed' ? XCircle : null;
               return (
                 <div
                   key={src.id}
@@ -76,17 +75,6 @@ export function SourcesPanel({
                       : 'border-transparent bg-zinc-900/30 hover:border-zinc-800 hover:bg-zinc-900/60'
                   )}
                 >
-                  <div
-                    onClick={(e) => e.stopPropagation()}
-                    className="pt-0.5"
-                  >
-                    <Checkbox
-                      checked={src.enabled}
-                      onCheckedChange={() => onToggleSource(src.id)}
-                      aria-label={`Include ${src.title} in context`}
-                      className="border-zinc-700 data-checked:border-[#FF385C] data-checked:bg-[#FF385C]"
-                    />
-                  </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
                       <SourceIcon type={src.type} className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
@@ -99,6 +87,15 @@ export function SourcesPanel({
                       <span>•</span>
                       <span>{src.passages.length} passages</span>
                     </div>
+                    <div className={cn(
+                      'mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium',
+                      status === 'processing' && 'text-amber-400',
+                      status === 'ready' && 'text-emerald-400',
+                      status === 'failed' && 'text-red-400'
+                    )}>
+                      {StatusIcon && <StatusIcon className={cn('h-3.5 w-3.5', status === 'processing' && 'animate-spin')} />}
+                      {status === 'processing' ? 'Processing' : status === 'failed' ? 'Failed' : 'Ready'}
+                    </div>
                   </div>
                 </div>
               );
@@ -107,7 +104,7 @@ export function SourcesPanel({
         </div>
       </ScrollArea>
 
-      <div className="border-t border-zinc-900 px-4 py-2.5 text-[11px] text-zinc-500">
+      <div className="border-t border-zinc-800 px-4 py-2.5 text-[11px] text-zinc-500">
         {activeCount} of {sources.length} sources active in context
       </div>
     </aside>
