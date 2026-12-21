@@ -17,9 +17,9 @@ export function NotebookCard({ notebook, onOpen, onDelete }: NotebookCardProps) 
     >
       <div>
         <div className="mb-3 flex items-center justify-between gap-2">
-          <Badge variant="outline" className="border-zinc-800 bg-zinc-900/70 text-zinc-300">
+          {/* <Badge variant="outline" className="border-zinc-800 bg-zinc-900/70 text-zinc-300">
             {notebook.category}
-          </Badge>
+          </Badge> */}
           <button
             type="button"
             aria-label={`Delete ${notebook.title}`}
@@ -35,15 +35,15 @@ export function NotebookCard({ notebook, onOpen, onDelete }: NotebookCardProps) 
         <h3 className="text-[15px] font-semibold tracking-tight text-zinc-100 group-hover:text-white">
           {notebook.title}
         </h3>
-        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-zinc-400">
+        {/* <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-zinc-400">
           {notebook.description}
-        </p>
+        </p> */}
       </div>
 
       <div className="mt-5 flex items-center justify-between border-t border-zinc-800/70 pt-3 text-[11px] text-zinc-500">
         <span className="inline-flex items-center gap-1.5">
           <FileText className="h-3.5 w-3.5 text-zinc-500" />
-          {notebook.sources.length} {notebook.sources.length === 1 ? 'source' : 'sources'}
+          {notebook.sources?.length} {notebook.sources?.length === 1 ? 'source' : 'sources'}
         </span>
         <span className="inline-flex items-center gap-1 text-zinc-400 group-hover:text-zinc-200">
           {notebook.updatedAt}

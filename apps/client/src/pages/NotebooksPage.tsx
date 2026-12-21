@@ -21,9 +21,9 @@ export function NotebooksPage() {
     if (!q) return notebooks;
     return notebooks.filter(
       (nb) =>
-        nb.title.toLowerCase().includes(q) ||
-        nb.description.toLowerCase().includes(q) ||
-        nb.category.toLowerCase().includes(q)
+        nb.title.toLowerCase().includes(q)
+        // nb.description.toLowerCase().includes(q) ||
+        // nb.category.toLowerCase().includes(q)
     );
   }, [notebooks, search]);
 

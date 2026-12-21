@@ -3,6 +3,7 @@ import { LogOut, Plus } from 'lucide-react';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
+import { authClient } from '@/lib/auth-client';
 
 interface NavbarProps {
   variant?: 'marketing' | 'app';
@@ -10,9 +11,11 @@ interface NavbarProps {
 }
 
 export function Navbar({ variant = 'app', onCreateNotebookClick }: NavbarProps) {
-  const { user, signOut } = useAuth();
+  const { signOut } = useAuth();
+  const {data: session } = authClient.useSession();
   const navigate = useNavigate();
-
+  
+  const user = session ? session.user : null;
   if (variant === 'marketing') {
     return (
       <header className="sticky top-0 z-30 border-b border-zinc-900 bg-zinc-950/85 backdrop-blur-md">
@@ -60,7 +63,7 @@ export function Navbar({ variant = 'app', onCreateNotebookClick }: NavbarProps) 
         </div>
         <div className="flex items-center gap-2.5">
           {user && (
-            <span className="hidden text-xs text-zinc-400 sm:inline">{user.email}</span>
+            <span className="hidden text-xs text-zinc-400 sm:inline">{user.name}</span>
           )}
           {onCreateNotebookClick && (
             <Button

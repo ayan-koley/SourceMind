@@ -9,28 +9,35 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/context/AuthContext';
+import { authClient } from '@/lib/auth-client';
 
 export function SignInPage() {
   const navigate = useNavigate();
   const { signIn } = useAuth();
-  const [email, setEmail] = useState('alex@sourcemind.ai');
-  const [password, setPassword] = useState('••••••••••••');
+  const [email, setEmail] = useState('ayan@sourcemind.ai');
+  const [password, setPassword] = useState('password');
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !password.trim()) {
       toast.error('Please enter both email and password.');
       return;
     }
     setLoading(true);
-    setTimeout(() => {
+    const { error } = await authClient.signIn.email({
+      email: email.trim(),
+      password: password.trim(),
+    })
+    if(error) {
       setLoading(false);
-      signIn({ name: email.split('@')[0], email: email.trim() });
-      toast.success('Signed in');
-      navigate('/notebooks');
-    }, 350);
+      toast.error(error.message ?? 'Failed to sign in');
+      return;
+    }
+    toast.success('Sign in successful');
+    setLoading(false);
+    navigate('/notebooks');
   };
 
   return (

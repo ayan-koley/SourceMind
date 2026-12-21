@@ -55,18 +55,18 @@ export function NotebookCard({
                 </h3>
               </button>
             </div>
-            <p className="mt-1.5 line-clamp-2 text-[13px] leading-5 text-[#77807A]">
+            {/* <p className="mt-1.5 line-clamp-2 text-[13px] leading-5 text-[#77807A]">
               {notebook.description}
-            </p>
+            </p> */}
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
-              <Badge variant="outline" className="h-5 border-[#E4E8E5] px-2 text-[10px] font-medium text-[#78817B]">
+              {/* <Badge variant="outline" className="h-5 border-[#E4E8E5] px-2 text-[10px] font-medium text-[#78817B]">
                 {notebook.category}
-              </Badge>
-              {notebook.shared && (
+              </Badge> */}
+              {/* {notebook.shared && (
                 <Badge variant="outline" className="h-5 border-[#E4E8E5] px-2 text-[10px] font-medium text-[#78817B]">
                   Shared
                 </Badge>
-              )}
+              )} */}
             </div>
           </div>
         </div>

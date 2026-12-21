@@ -1,3 +1,4 @@
+import { authClient } from '@/lib/auth-client';
 import React, { createContext, useContext, useState, useCallback } from 'react';
 
 export interface AuthUser {
@@ -26,6 +27,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = useCallback(() => {
+    authClient.signOut(); // Call the signOut method from authClient
     setUser(null);
   }, []);
 

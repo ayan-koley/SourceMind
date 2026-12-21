@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/context/AuthContext';
 import { cn } from '@/lib/utils';
+import { authClient } from '@/lib/auth-client';
 
 function getPasswordStrength(val: string) {
   let score = 0;
@@ -35,23 +36,27 @@ export function SignUpPage() {
 
   const strength = getPasswordStrength(password);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !email.trim() || password.length < 6) {
       toast.error('Enter your name, valid email, and a password (6+ chars).');
       return;
     }
-    if (!agreed) {
-      toast.error('Please accept the Terms of Service.');
+    setLoading(true);
+
+    const { error } = await authClient.signUp.email({
+      name: name.trim(),
+      email: email.trim(),
+      password: password.trim(),
+    });
+    if (error) {
+      setLoading(false);
+      toast.error(error.message ?? 'Failed to create account');
       return;
     }
-    setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      signUp({ name: name.trim(), email: email.trim() });
-      toast.success('Account created');
-      navigate('/notebooks');
-    }, 350);
+    toast.success('Account created');
+    setLoading(false);
+    navigate('/notebooks');
   };
 
   return (
@@ -83,7 +88,7 @@ export function SignUpPage() {
               </Label>
               <Input
                 id="signup-name"
-                placeholder="Alex Rivera"
+                placeholder="Ayan Koley"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 className="border-zinc-800 bg-zinc-950 text-zinc-100 placeholder:text-zinc-500"
@@ -97,7 +102,7 @@ export function SignUpPage() {
               <Input
                 id="signup-email"
                 type="email"
-                placeholder="alex@company.com"
+                placeholder="ayan@sourcemind.ai"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="border-zinc-800 bg-zinc-950 text-zinc-100 placeholder:text-zinc-500"
@@ -144,20 +149,7 @@ export function SignUpPage() {
               )}
             </div>
 
-            <div className="flex items-start gap-2.5 pt-1">
-              <Checkbox
-                id="signup-terms"
-                checked={agreed}
-                onCheckedChange={(checked) => setAgreed(Boolean(checked))}
-                className="mt-0.5 border-zinc-700 data-checked:border-[#FF385C] data-checked:bg-[#FF385C]"
-              />
-              <label htmlFor="signup-terms" className="text-xs leading-snug text-zinc-400 cursor-pointer">
-                I agree to the{' '}
-                <span className="text-zinc-200 underline underline-offset-4">Terms of Service</span>{' '}
-                and{' '}
-                <span className="text-zinc-200 underline underline-offset-4">Privacy Policy</span>.
-              </label>
-            </div>
+            
 
             <Button
               type="submit"

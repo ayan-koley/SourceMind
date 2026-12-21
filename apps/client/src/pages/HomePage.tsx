@@ -6,10 +6,12 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useAuth } from '@/context/AuthContext';
+import { authClient } from '@/lib/auth-client';
 
 export function HomePage() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  // const { user } = useAuth();
+  const {data: user} = authClient.useSession();
 
   return (
     <AppShell>
