@@ -36,7 +36,7 @@ export function NotebooksPage() {
     <AppShell>
       <Navbar variant="app" onCreateNotebookClick={() => setCreateOpen(true)} />
 
-      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <main className="w-full px-4 py-10 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-zinc-100">Notebooks</h1>
@@ -57,7 +57,7 @@ export function NotebooksPage() {
             </p>
             <Button
               size="sm"
-              className="mt-5 bg-[#FF385C] text-white hover:bg-[#e12e4f]"
+              className="mt-5 bg-[#FFC91F] text-[#20150c] hover:bg-[#e5b31b]"
               onClick={() => setCreateOpen(true)}
             >
               <Plus className="h-3.5 w-3.5" />
