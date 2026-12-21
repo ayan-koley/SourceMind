@@ -154,7 +154,7 @@ export function SignUpPage() {
             <Button
               type="submit"
               disabled={loading}
-              className="w-full bg-[#FF385C] text-white hover:bg-[#e12e4f]"
+              className="w-full bg-[#FFC91F] text-[#20150c] hover:bg-[#e5b31b]"
             >
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
               Create account
