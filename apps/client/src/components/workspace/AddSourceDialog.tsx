@@ -1,16 +1,12 @@
-import React, { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import toast from 'react-hot-toast';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog';
+import { FileText, Globe, Video, AlignLeft } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import type { SourceItem } from '@/context/NotebookContext';
 
 interface AddSourceDialogProps {
@@ -19,95 +15,122 @@ interface AddSourceDialogProps {
   onAddSource: (source: SourceItem) => void;
 }
 
-export function AddSourceDialog({
-  open,
-  onOpenChange,
-  onAddSource,
-}: AddSourceDialogProps) {
+type SourceKind = 'document' | 'web' | 'youtube' | 'text';
+
+const resourceTypes = {
+  document: { label: 'PDF or text document', Icon: FileText },
+  web: { label: 'Web URL', Icon: Globe },
+  youtube: { label: 'YouTube video', Icon: Video },
+  text: { label: 'Raw text', Icon: AlignLeft },
+};
+
+export function AddSourceDialog({ open, onOpenChange, onAddSource }: AddSourceDialogProps) {
+  const [kind, setKind] = useState<SourceKind>('document');
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
+  const [url, setUrl] = useState('');
+  const [file, setFile] = useState<File | null>(null);
+  const SelectedIcon = resourceTypes[kind].Icon;
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim() || !content.trim()) return;
+  const reset = () => {
+    setKind('document');
+    setTitle('');
+    setContent('');
+    setUrl('');
+    setFile(null);
+  };
 
-    const paragraphs = content
-      .split(/\n\s*\n/)
-      .map((p) => p.trim())
-      .filter(Boolean);
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (kind === 'text' && (!title.trim() || !content.trim())) return;
+    if (kind === 'document' && !file) return;
+    if ((kind === 'web' || kind === 'youtube') && !url.trim()) return;
 
-    const newSource: SourceItem = {
-      id: `src-${Date.now()}`,
-      title: title.trim(),
-      type: 'Note',
+    if (kind === 'youtube') {
+      const host = new URL(url).hostname.toLowerCase();
+      if (!['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be'].includes(host)) {
+        toast.error('Enter a YouTube URL');
+        return;
+      }
+    }
+
+    let text = kind === 'text' ? content.trim() : '';
+    if (kind === 'document' && file && /\.(txt|md|markdown)$/i.test(file.name)) {
+      try {
+        text = await file.text();
+      } catch {
+        toast.error('Could not read the file');
+        return;
+      }
+    }
+    const id = Date.now();
+    const paragraphs = text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+    const source: SourceItem = {
+      id: `src-${id}`,
+      title: title.trim() || (kind === 'document' ? file?.name : url.trim()) || 'Untitled resource',
+      type: kind === 'document' ? (/\.pdf$/i.test(file?.name ?? '') ? 'PDF' : 'Markdown') : kind === 'text' ? 'Note' : kind === 'youtube' ? 'YouTube' : 'URL',
       enabled: true,
+      status: text ? 'ready' : 'processing',
+      ...(kind === 'document' ? { sourceFile: file! } : {}),
+      ...(kind === 'web' || kind === 'youtube' ? { sourceUrl: url.trim() } : {}),
       passages: paragraphs.map((p, idx) => ({
-        id: `p-${Date.now()}-${idx}`,
+        id: `p-${id}-${idx}`,
         section: `Section ${idx + 1}`,
         text: p,
       })),
     };
-
-    onAddSource(newSource);
-    setTitle('');
-    setContent('');
+    onAddSource(source);
+    reset();
     onOpenChange(false);
-    toast.success(`Added "${newSource.title}"`);
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => { if (!next) reset(); onOpenChange(next); }}>
       <DialogContent className="border border-zinc-800 bg-zinc-950 text-zinc-100 sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="text-base font-semibold text-zinc-100">
-            Add source to notebook
-          </DialogTitle>
-          <DialogDescription className="text-xs text-zinc-400">
-            Paste markdown, documentation, or research notes. Blank lines split text into citable passages.
-          </DialogDescription>
+          <DialogTitle>Add resource to notebook</DialogTitle>
+          <DialogDescription className="text-zinc-400">Choose a resource type to add.</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="src-title" className="text-xs font-medium text-zinc-300">
-              Source title
-            </Label>
-            <Input
-              id="src-title"
-              placeholder="e.g. Rate Limiter Architecture"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="border-zinc-800 bg-zinc-950 text-zinc-100 placeholder:text-zinc-500"
-              required
-            />
+            <Label>Resource type</Label>
+            <Select value={kind} onValueChange={(value) => setKind(value as SourceKind)}>
+              <SelectTrigger className="w-full">
+                <SelectValue><SelectedIcon className="size-4 shrink-0 text-zinc-400" /> {resourceTypes[kind].label}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="document"><FileText className="size-4 text-zinc-400" /> PDF or text document</SelectItem>
+                <SelectItem value="web"><Globe className="size-4 text-zinc-400" /> Web URL</SelectItem>
+                <SelectItem value="youtube"><Video className="size-4 text-zinc-400" /> YouTube video</SelectItem>
+                <SelectItem value="text"><AlignLeft className="size-4 text-zinc-400" /> Raw text</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
+          {kind === 'document' && (
+            <div className="space-y-1.5">
+              <Label htmlFor="resource-file">Upload document</Label>
+              <Input id="resource-file" type="file" accept=".pdf,.txt,.md,.markdown" required onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            </div>
+          )}
+          {(kind === 'web' || kind === 'youtube') && (
+            <div className="space-y-1.5">
+              <Label htmlFor="resource-url">{kind === 'youtube' ? 'YouTube video URL' : 'Web URL'}</Label>
+              <Input id="resource-url" type="url" required value={url} onChange={(e) => setUrl(e.target.value)} placeholder={kind === 'youtube' ? 'https://youtube.com/watch?v=...' : 'https://example.com/article'} />
+            </div>
+          )}
           <div className="space-y-1.5">
-            <Label htmlFor="src-content" className="text-xs font-medium text-zinc-300">
-              Passage content
-            </Label>
-            <Textarea
-              id="src-content"
-              rows={6}
-              placeholder="Paste source text here..."
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              className="border-zinc-800 bg-zinc-950 text-zinc-100 placeholder:text-zinc-500"
-              required
-            />
+            <Label htmlFor="resource-title">{kind === 'text' ? 'Title (required)' : 'Title (optional)'}</Label>
+            <Input id="resource-title" value={title} required={kind === 'text'} onChange={(e) => setTitle(e.target.value)} placeholder="Resource title" />
           </div>
+          {kind === 'text' && (
+            <div className="space-y-1.5">
+              <Label htmlFor="resource-text">Text</Label>
+              <Textarea id="resource-text" rows={6} required value={content} onChange={(e) => setContent(e.target.value)} placeholder="Paste your text here..." />
+            </div>
+          )}
           <div className="flex justify-end gap-2 pt-2">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => onOpenChange(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              className="bg-[#FF385C] text-white hover:bg-[#e12e4f]"
-            >
-              Add source
-            </Button>
+            <Button type="button" variant="ghost" onClick={() => { reset(); onOpenChange(false); }}>Cancel</Button>
+            <Button type="submit">Add resource</Button>
           </div>
         </form>
       </DialogContent>
