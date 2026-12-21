@@ -22,7 +22,7 @@ export function NotFoundPage() {
       <main className="flex flex-1 items-center justify-center px-4 py-16">
         <div className="w-full max-w-md">
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-zinc-800 bg-zinc-900/70 px-3 py-1 font-mono text-[11px] text-zinc-400">
-            <Terminal className="h-3 w-3 text-[#FF385C]" />
+            <Terminal className="h-3 w-3 text-[#1f6feb]" />
             <span>404 · Route not found</span>
           </div>
 
@@ -39,7 +39,7 @@ export function NotFoundPage() {
 
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <Button
-              className="bg-[#FF385C] text-white hover:bg-[#e12e4f]"
+              className="bg-[#FFC91F] text-[#20150c] hover:bg-[#e5b31b]"
               onClick={() => navigate('/notebooks')}
             >
               <ArrowLeft className="h-4 w-4" />
