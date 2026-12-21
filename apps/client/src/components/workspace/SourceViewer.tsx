@@ -4,16 +4,18 @@ import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { SourceIcon } from '@/components/workspace/SourcesPanel';
 import { cn } from '@/lib/utils';
-import type { SourceItem } from '@/context/NotebookContext';
+import type { Citation, SourceItem } from '@/context/NotebookContext';
 
 interface SourceViewerProps {
   source: SourceItem | undefined;
+  citation?: Citation | null;
   highlightedPassageId: string | null;
   onSelectPassage: (passageId: string) => void;
 }
 
 export function SourceViewer({
   source,
+  citation,
   highlightedPassageId,
   onSelectPassage,
 }: SourceViewerProps) {
@@ -29,30 +31,41 @@ export function SourceViewer({
   }, [highlightedPassageId, source?.id]);
 
   return (
-    <aside className="flex flex-col bg-zinc-950 lg:col-span-4 lg:overflow-hidden">
-      <div className="flex items-center justify-between border-b border-zinc-900 px-4 py-3">
+    <aside className="flex min-h-0 flex-1 flex-col border-t border-zinc-800 bg-zinc-950 lg:border-t-0 lg:border-l lg:overflow-hidden">
+      <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-3">
         <div className="flex items-center gap-2">
-          <Highlighter className="h-3.5 w-3.5 text-[#FF6B85]" />
+          <Highlighter className="h-3.5 w-3.5 text-[#79c0ff]" />
           <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
             Source Viewer
           </span>
         </div>
-        {source && (
+        {(citation?.sourceType || source?.type) && (
           <Badge variant="outline" className="border-zinc-800 bg-zinc-900/70 text-zinc-300">
-            {source.type}
+            {citation?.sourceType || source?.type}
           </Badge>
         )}
       </div>
 
       <ScrollArea className="flex-1">
         <div className="p-4">
-          {!source ? (
+          {citation?.snippet ? (
+            <div>
+              <div className="mb-4 border-b border-zinc-800 pb-3">
+                <h2 className="text-sm font-semibold text-zinc-100">{citation.sourceTitle}</h2>
+                <p className="mt-1 text-xs text-zinc-400">{citation.section} · Citation [{citation.num}]</p>
+              </div>
+              <div className="rounded-lg border border-[#FFC91F]/50 bg-[#FFC91F]/5 p-4">
+                <p className="mb-2 text-xs font-medium text-[#FFC91F]">Cited passage</p>
+                <p className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-200">{citation.snippet}</p>
+              </div>
+            </div>
+          ) : !source ? (
             <div className="rounded-lg border border-dashed border-zinc-800 p-6 text-center text-xs text-zinc-500">
               Select a source from the left pane or click a citation [n] to inspect the exact passage.
             </div>
           ) : (
             <div>
-              <div className="mb-4 border-b border-zinc-900 pb-3">
+              <div className="mb-4 border-b border-zinc-800 pb-3">
                 <div className="flex items-center gap-2">
                   <SourceIcon type={source.type} className="h-4 w-4 text-zinc-400" />
                   <h2 className="text-sm font-semibold text-zinc-100">{source.title}</h2>
@@ -75,7 +88,7 @@ export function SourceViewer({
                       className={cn(
                         'rounded-lg border p-3.5 transition-all duration-300 cursor-pointer',
                         isHighlighted
-                          ? 'border-[#FF385C]/60 bg-[#FF385C]/10 shadow-[0_0_0_1px_rgba(255,56,92,0.2)]'
+                          ? 'border-[#1f6feb]/60 bg-[#FFC91F]/10 shadow-[0_0_0_1px_rgba(31,111,235,0.2)]'
                           : 'border-zinc-800/70 bg-zinc-900/30 hover:border-zinc-700'
                       )}
                     >
@@ -84,7 +97,7 @@ export function SourceViewer({
                           {p.section}
                         </span>
                         {isHighlighted && (
-                          <Badge className="border border-[#FF385C]/30 bg-[#FF385C]/10 text-[#FF6B85]">
+                          <Badge className="border border-[#1f6feb]/30 bg-[#FFC91F]/10 text-[#79c0ff]">
                             Cited passage
                           </Badge>
                         )}
