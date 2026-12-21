@@ -19,7 +19,7 @@ export function BrandLogo({ size = 24, showWordmark = true, className }: BrandLo
         className="shrink-0"
       >
         {/* Outer octagon/ring edges */}
-        <g stroke="#FF385C" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round">
+        <g stroke="#1f6feb" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M50 10 L78 22 L90 50 L78 78 L50 90 L22 78 L10 50 L22 22 Z" />
           {/* Inner diamond/web edges */}
           <path d="M50 10 L68 32 L90 50 L68 68 L50 90 L32 68 L10 50 L32 32 Z" />
@@ -28,7 +28,7 @@ export function BrandLogo({ size = 24, showWordmark = true, className }: BrandLo
           <path d="M68 32 L50 50 M68 68 L50 50 M32 68 L50 50 M32 32 L50 50" />
         </g>
         {/* Outer ring nodes */}
-        <g fill="#FF385C">
+        <g fill="#1f6feb">
           <circle cx="50" cy="10" r="6.5" />
           <circle cx="78" cy="22" r="6.5" />
           <circle cx="90" cy="50" r="6.5" />
@@ -48,7 +48,7 @@ export function BrandLogo({ size = 24, showWordmark = true, className }: BrandLo
       </svg>
       {showWordmark && (
         <span className="text-[16px] font-semibold tracking-tight text-zinc-100 leading-none">
-          sourcemind
+          SourceMind
         </span>
       )}
     </span>
