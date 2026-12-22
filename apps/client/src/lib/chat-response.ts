@@ -10,9 +10,16 @@ export interface SearchResponse {
     sourceType: string;
     chunkIndex: number;
     snippet: string;
-    location?: { pageNumber?: number };
+    location?: {
+      pageNumber?: number;
+      startTime?: string;
+      endTime?: string;
+      startTimeSeconds?: number;
+      endTimeSeconds?: number;
+    };
   }[];
   messageId: string;
+  userMessageId?: string;
   insufficientEvidence: boolean;
 }
 
@@ -22,8 +29,12 @@ export function searchResponseToMessage(response: SearchResponse): ChatMessage {
     sourceId: item.sourceId,
     sourceTitle: item.title,
     passageId: `${item.sourceId}-chunk-${item.chunkIndex}`,
-    section: item.location?.pageNumber ? `Page ${item.location.pageNumber}` : `Chunk ${item.chunkIndex}`,
+    section: item.location?.startTime ? `${item.location.startTime} – ${item.location.endTime ?? ''}` : item.location?.pageNumber ? `Page ${item.location.pageNumber}` : `Chunk ${item.chunkIndex}`,
     pageNumber: item.location?.pageNumber,
+    startTime: item.location?.startTime,
+    endTime: item.location?.endTime,
+    startTimeSeconds: item.location?.startTimeSeconds,
+    endTimeSeconds: item.location?.endTimeSeconds,
     snippet: item.snippet,
     url: item.url,
     sourceType: item.sourceType,
