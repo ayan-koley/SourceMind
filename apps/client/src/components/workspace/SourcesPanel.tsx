@@ -1,4 +1,4 @@
-import { Plus, FileCode2, FileText, StickyNote, Layers, Loader2, XCircle } from 'lucide-react';
+import { Plus, FileCode2, FileText, StickyNote, Layers, Loader2, XCircle, RotateCw, Trash2, Globe, Video } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
@@ -6,7 +6,9 @@ import type { SourceItem } from '@/context/NotebookContext';
 
 export function SourceIcon({ type, className }: { type: string; className?: string }) {
   if (type === 'Markdown') return <FileCode2 className={className} />;
-  if (type === 'PDF') return <FileText className={className} />;
+  if (type === 'PDF' || type === 'TXT') return <FileText className={className} />;
+  if (type.toLowerCase() === 'youtube') return <Video className={className} />;
+  if (type === 'WEB' || type === 'URL') return <Globe className={className} />;
   return <StickyNote className={className} />;
 }
 
@@ -15,6 +17,8 @@ interface SourcesPanelProps {
   activeSourceId: string | null;
   onSelectSource: (sourceId: string) => void;
   onAddSourceClick: () => void;
+  onReindex?: (sourceId: string) => void;
+  onDelete?: (sourceId: string) => void;
 }
 
 export function SourcesPanel({
@@ -22,6 +26,8 @@ export function SourcesPanel({
   activeSourceId,
   onSelectSource,
   onAddSourceClick,
+  onReindex,
+  onDelete,
 }: SourcesPanelProps) {
   const activeCount = sources.filter((s) => s.enabled).length;
 
@@ -78,24 +84,29 @@ export function SourcesPanel({
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
                       <SourceIcon type={src.type} className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
-                      <span className="truncate text-xs font-medium text-zinc-100">
+                      <span className="min-w-0 flex-1 truncate text-xs font-medium text-zinc-100">
                         {src.title}
                       </span>
+                      {(onReindex || onDelete) && <div className="flex shrink-0 gap-1" onClick={(event) => event.stopPropagation()}>
+                        {onReindex && status === 'failed' && <Button size="icon-xs" variant="ghost" aria-label={`Retry indexing ${src.title}`} onClick={() => onReindex(src.id)}><RotateCw /></Button>}
+                        {onDelete && <Button size="icon-xs" variant="ghost" aria-label={`Delete ${src.title}`} onClick={() => onDelete(src.id)}><Trash2 /></Button>}
+                      </div>}
                     </div>
                     <div className="mt-1 flex items-center gap-2 text-[10px] text-zinc-500">
                       <span>{src.type}</span>
                       <span>•</span>
-                      <span>{src.passages.length} passages</span>
+                      <span>{src.chunkCount ?? src.passages.length} passages</span>
                     </div>
                     <div className={cn(
                       'mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium',
-                      status === 'processing' && 'text-amber-400',
+                      (status === 'pending' || status === 'processing') && 'text-amber-400',
                       status === 'ready' && 'text-emerald-400',
                       status === 'failed' && 'text-red-400'
                     )}>
                       {StatusIcon && <StatusIcon className={cn('h-3.5 w-3.5', status === 'processing' && 'animate-spin')} />}
-                      {status === 'processing' ? 'Processing' : status === 'failed' ? 'Failed' : 'Ready'}
+                      {status === 'pending' ? 'Pending' : status === 'processing' ? 'Processing' : status === 'failed' ? 'Failed' : 'Ready'}
                     </div>
+                    {src.status === 'failed' && src.error && <p className="mt-1 text-xs text-red-400">{src.error}</p>}
                   </div>
                 </div>
               );
