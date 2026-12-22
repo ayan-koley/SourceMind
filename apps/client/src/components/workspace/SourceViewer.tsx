@@ -3,6 +3,7 @@ import { Highlighter } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { SourceIcon } from '@/components/workspace/SourcesPanel';
+import { YouTubeClip } from '@/components/workspace/YouTubeClip';
 import { cn } from '@/lib/utils';
 import type { Citation, SourceItem } from '@/context/NotebookContext';
 
@@ -54,6 +55,9 @@ export function SourceViewer({
                 <h2 className="text-sm font-semibold text-zinc-100">{citation.sourceTitle}</h2>
                 <p className="mt-1 text-xs text-zinc-400">{citation.section} · Citation [{citation.num}]</p>
               </div>
+              {citation.sourceType?.toLowerCase() === 'youtube' && (
+                <YouTubeClip key={citation.passageId} citation={citation} />
+              )}
               <div className="rounded-lg border border-[#FFC91F]/50 bg-[#FFC91F]/5 p-4">
                 <p className="mb-2 text-xs font-medium text-[#FFC91F]">Cited passage</p>
                 <p className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-200">{citation.snippet}</p>
@@ -71,11 +75,17 @@ export function SourceViewer({
                   <h2 className="text-sm font-semibold text-zinc-100">{source.title}</h2>
                 </div>
                 <p className="mt-1 text-[11px] text-zinc-500">
-                  {source.passages.length} indexed passages
+                  {source.chunkCount ?? source.passages.length} indexed passages
                 </p>
+                {source.status && <p className="mt-1 text-xs text-zinc-400">Status: {source.status}</p>}
+                {source.error && <p className="mt-1 text-xs text-red-400">{source.error}</p>}
+                {source.sourceUrl && <p className="mt-1 break-all text-xs text-zinc-400">{source.sourceUrl}</p>}
               </div>
 
               <div className="space-y-3">
+                {source.passages.length === 0 && <p className="text-xs text-zinc-500">
+                  {source.status === 'ready' ? 'Select a citation in chat to view its passage.' : 'Passages will be available after indexing.'}
+                </p>}
                 {source.passages.map((p) => {
                   const isHighlighted = p.id === highlightedPassageId;
                   return (
