@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import toast from 'react-hot-toast';
 import { BookOpen, Plus } from 'lucide-react';
@@ -12,9 +12,24 @@ import { useNotebooks } from '@/context/NotebookContext';
 
 export function NotebooksPage() {
   const navigate = useNavigate();
-  const { notebooks, createNotebook, deleteNotebook } = useNotebooks();
+  const { notebooks, createNotebook, deleteNotebook, loadNotebooks } = useNotebooks();
   const [search, setSearch] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    loadNotebooks().catch((err: unknown) => {
+      if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load notebooks');
+    }).finally(() => {
+      if (!cancelled) setLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [loadNotebooks, attempt]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -41,14 +56,20 @@ export function NotebooksPage() {
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-zinc-100">Notebooks</h1>
             <p className="mt-1 text-xs text-zinc-400">
-              {notebooks.length} {notebooks.length === 1 ? 'workspace' : 'workspaces'} ready for
-              grounded Q&A.
+              {loading ? 'Loading notebooks…' : `${notebooks.length} ${notebooks.length === 1 ? 'workspace' : 'workspaces'}`}
             </p>
           </div>
           <NotebookSearch value={search} onChange={setSearch} />
         </div>
 
-        {filtered.length === 0 ? (
+        {loading ? (
+          <p role="status" className="mt-8 text-sm text-zinc-400">Loading notebooks…</p>
+        ) : error ? (
+          <div role="alert" className="mt-8 space-y-3">
+            <p className="text-sm text-red-400">{error}</p>
+            <Button variant="outline" onClick={() => setAttempt((value) => value + 1)}>Retry</Button>
+          </div>
+        ) : filtered.length === 0 ? (
           <div className="mt-12 rounded-xl border border-dashed border-zinc-800 bg-zinc-900/20 px-6 py-16 text-center">
             <BookOpen className="mx-auto h-8 w-8 text-zinc-600" />
             <h3 className="mt-3 text-sm font-medium text-zinc-200">No notebooks found</h3>
