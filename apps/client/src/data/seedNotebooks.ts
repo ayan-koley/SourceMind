@@ -1,8 +1,30 @@
 import type { Notebook } from '@/context/NotebookContext';
 import { mockSearchResponse } from '@/data/mockSearchResponse';
+import { mockYouTubeResponse } from '@/data/mockYouTubeResponse';
 import { searchResponseToMessage } from '@/lib/chat-response';
 
 export const INITIAL_NOTEBOOKS: Notebook[] = [
+  {
+    id: 'nb-youtube-preview',
+    title: 'AI Agents — YouTube Clip Preview',
+    updatedAt: 'Just now',
+    sources: [{
+      id: 'mock-agent-video',
+      title: 'What are AI Agents in depth',
+      type: 'YouTube',
+      enabled: true,
+      passages: mockYouTubeResponse.citations.map((citation) => ({
+        id: `mock-agent-video-chunk-${citation.chunkIndex}`,
+        section: `${citation.location?.startTime} – ${citation.location?.endTime}`,
+        text: citation.snippet,
+      })),
+    }],
+    starterQuestions: [],
+    initialMessages: [
+      { id: 'mock-youtube-query', role: 'user', text: 'What is an AI agent?', citations: [] },
+      searchResponseToMessage(mockYouTubeResponse),
+    ],
+  },
   {
     id: 'nb-citation-preview',
     title: 'Deep Learning — Citation Preview',
