@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import { INITIAL_NOTEBOOKS } from '@/data/seedNotebooks';
-import axios, { AxiosError } from 'axios'
+import { createNotebookRequest, listNotebooks } from '@/lib/notebook-api';
 
 export interface Passage {
   id: string;
@@ -11,7 +11,9 @@ export interface Passage {
 export interface SourceItem {
   sourceUrl?: string;
   sourceFile?: File;
-  status?: 'processing' | 'ready' | 'failed';
+  status?: 'pending' | 'processing' | 'ready' | 'failed';
+  error?: string | null;
+  chunkCount?: number;
   id: string;
   title: string;
   type: 'Markdown' | 'PDF' | 'Note' | 'URL' | string;
@@ -20,6 +22,10 @@ export interface SourceItem {
 }
 
 export interface Citation {
+  startTime?: string;
+  endTime?: string;
+  startTimeSeconds?: number;
+  endTimeSeconds?: number;
   snippet?: string;
   pageNumber?: number;
   url?: string | null;
@@ -41,6 +47,8 @@ export interface ChatMessage {
 export interface Notebook {
   id: string;
   title: string;
+  category?: string;
+  description?: string;
   updatedAt: string;
   sources?: SourceItem[];
   starterQuestions?: string[];
@@ -49,11 +57,14 @@ export interface Notebook {
 
 interface NotebookContextValue {
   notebooks: Notebook[];
+  loadNotebooks: () => Promise<void>;
   createNotebook: (data: { title: string }) => Promise<Notebook>;
   deleteNotebook: (id: string) => void;
   toggleSource: (nbId: string, srcId: string) => void;
   addSource: (nbId: string, newSrc: SourceItem) => void;
   appendMessage: (nbId: string, msg: ChatMessage) => void;
+  setSources: (nbId: string, sources: SourceItem[]) => void;
+  setMessages: (nbId: string, messages: ChatMessage[]) => void;
   getNotebookById: (id: string) => Notebook | undefined;
 }
 
@@ -62,23 +73,30 @@ const NotebookContext = createContext<NotebookContextValue | undefined>(undefine
 export function NotebookProvider({ children }: { children: React.ReactNode }) {
   const [notebooks, setNotebooks] = useState<Notebook[]>(INITIAL_NOTEBOOKS);
 
+  const loadNotebooks = useCallback(async () => {
+    const result = await listNotebooks();
+    setNotebooks((prev) => result.map((notebook) => {
+      const existing = prev.find((item) => item.id === notebook.id);
+      return {
+        ...existing, ...notebook,
+        sources: notebook.sources ?? existing?.sources ?? [],
+        initialMessages: existing?.initialMessages ?? [],
+        starterQuestions: existing?.starterQuestions ?? [],
+      };
+    }));
+  }, []);
+
   const createNotebook = useCallback(
     async ({ title}: { title: string }) => {
       
       try {
-        const response = await axios.post(`${import.meta.env.VITE_BASE_URL}/api/notebooks`, {
-          title
-        });
-        
-        const newNb = response.data;
+        const response = await createNotebookRequest(title);
+        const newNb: Notebook = { ...response, sources: [], initialMessages: [], starterQuestions: [] };
         
         setNotebooks((prev) => [newNb, ...prev]);
         return newNb;
       } catch (error) {
         console.error('Error creating notebook:', error);
-        if (error instanceof AxiosError) {
-          console.error('Axios error details:', error.response?.data);
-        }
         throw error;
       }
     },
@@ -90,18 +108,8 @@ export function NotebookProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const toggleSource = useCallback((nbId: string, srcId: string) => {
-    // setNotebooks((prev) =>
-    //   prev.map((nb) =>
-    //     nb.id !== nbId
-    //       ? nb
-    //       : {
-    //           ...nb,
-    //           sources: nb.sources.map((s) =>
-    //             s.id === srcId ? { ...s, enabled: !s.enabled } : s
-    //           ),
-    //         }
-    //   )
-    // );
+    setNotebooks((prev) => prev.map((nb) => nb.id === nbId
+      ? { ...nb, sources: (nb.sources ?? []).map((s) => s.id === srcId ? { ...s, enabled: !s.enabled } : s) } : nb));
   }, []);
 
   const addSource = useCallback((nbId: string, newSrc: SourceItem) => {
@@ -115,13 +123,18 @@ export function NotebookProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const appendMessage = useCallback((nbId: string, msg: ChatMessage) => {
-    // setNotebooks((prev) =>
-    //   prev.map((nb) =>
-    //     nb.id !== nbId
-    //       ? nb
-    //       : { ...nb, initialMessages: [...nb.initialMessages, msg] }
-    //   )
-    // );
+    setNotebooks((prev) => prev.map((nb) => nb.id === nbId
+      ? { ...nb, initialMessages: [...(nb.initialMessages ?? []), msg] } : nb));
+  }, []);
+
+  const setSources = useCallback((nbId: string, sources: SourceItem[]) => {
+    setNotebooks((prev) => prev.some((nb) => nb.id === nbId)
+      ? prev.map((nb) => nb.id === nbId ? { ...nb, sources } : nb)
+      : [...prev, { id: nbId, title: 'Notebook', updatedAt: new Date().toISOString(), sources, initialMessages: [], starterQuestions: [] }]);
+  }, []);
+
+  const setMessages = useCallback((nbId: string, messages: ChatMessage[]) => {
+    setNotebooks((prev) => prev.map((nb) => nb.id === nbId ? { ...nb, initialMessages: messages } : nb));
   }, []);
 
   const getNotebookById = useCallback(
@@ -133,11 +146,14 @@ export function NotebookProvider({ children }: { children: React.ReactNode }) {
     <NotebookContext.Provider
       value={{
         notebooks,
+        loadNotebooks,
         createNotebook,
         deleteNotebook,
         toggleSource,
         addSource,
         appendMessage,
+        setSources,
+        setMessages,
         getNotebookById,
       }}
     >
