@@ -2,8 +2,7 @@ import React, { useRef, useEffect } from 'react';
 import { MessageSquare, Send, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { renderMessageWithCitations } from '@/components/workspace/CitationBadge';
+import { MarkdownMessage } from '@/components/workspace/MarkdownMessage';
 import type { ChatMessage, Citation } from '@/context/NotebookContext';
 
 interface ChatPanelProps {
@@ -14,6 +13,8 @@ interface ChatPanelProps {
   onQueryChange: (q: string) => void;
   onSend: (text?: string) => void;
   onCiteClick: (cite: Citation) => void;
+  onLoadOlder?: () => void;
+  loadingHistory?: boolean;
 }
 
 export function ChatPanel({
@@ -24,11 +25,17 @@ export function ChatPanel({
   onQueryChange,
   onSend,
   onCiteClick,
+  onLoadOlder,
+  loadingHistory,
 }: ChatPanelProps) {
-  const chatEndRef = useRef<HTMLDivElement>(null);
+  const chatScrollRef = useRef<HTMLDivElement>(null);
+  const followMessages = useRef(true);
 
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const container = chatScrollRef.current;
+    if (container && followMessages.current) {
+      container.scrollTop = container.scrollHeight;
+    }
   }, [messages, isThinking]);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -37,8 +44,8 @@ export function ChatPanel({
   };
 
   return (
-    <section className="flex min-h-0 min-w-0 flex-1 flex-col border-b border-zinc-800 bg-zinc-950 lg:border-b-0 lg:overflow-hidden">
-      <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-3">
+    <section className="flex h-[65vh] min-h-[320px] min-w-0 shrink-0 flex-col border-b border-zinc-800 bg-zinc-950 lg:h-auto lg:min-h-0 lg:flex-1 lg:border-b-0 lg:overflow-hidden">
+      <div className="flex shrink-0 items-center justify-between border-b border-zinc-800 px-4 py-3">
         <div className="flex items-center gap-2">
           <MessageSquare className="h-3.5 w-3.5 text-zinc-400" />
           <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
@@ -48,20 +55,33 @@ export function ChatPanel({
         <span className="text-[11px] text-zinc-500">Click any [n] citation to inspect</span>
       </div>
 
-      <ScrollArea className="flex-1">
+      <div
+        ref={chatScrollRef}
+        role="region"
+        aria-label="Chat messages"
+        tabIndex={0}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
+        onScroll={(event) => {
+          const element = event.currentTarget;
+          followMessages.current = element.scrollHeight - element.scrollTop - element.clientHeight < 80;
+        }}
+      >
         <div className="px-4 py-4 space-y-4">
+          {onLoadOlder && <Button variant="outline" size="sm" onClick={onLoadOlder} disabled={loadingHistory}>
+            {loadingHistory ? 'Loading…' : 'Load older messages'}
+          </Button>}
           {messages.map((msg) => (
             <div
               key={msg.id}
               className={
                 msg.role === 'user'
-                  ? 'ml-auto max-w-[85%] rounded-xl border border-zinc-800 bg-zinc-900 px-4 py-2.5 text-sm text-zinc-100'
-                  : 'max-w-[95%] rounded-xl border border-zinc-800/70 bg-zinc-900/40 px-4 py-3 text-sm leading-relaxed text-zinc-200'
+                  ? 'ml-auto w-fit max-w-[85%] break-words rounded-xl border border-zinc-800 bg-[#1D1E21] px-4 py-2.5 text-sm text-zinc-100'
+                  : 'w-fit max-w-[95%] break-words rounded-xl border border-zinc-800/70 bg-[#1D1E21] px-4 py-3 text-sm leading-relaxed text-zinc-200'
               }
             >
               {msg.role === 'assistant' ? (
                 <div>
-                  {renderMessageWithCitations(msg.text, msg.citations, onCiteClick)}
+                  <MarkdownMessage text={msg.text} citations={msg.citations} onCiteClick={onCiteClick} />
                   {msg.citations && msg.citations.length > 0 && (
                     <div className="mt-3 flex flex-wrap gap-1.5 border-t border-zinc-800/60 pt-2.5">
                       {msg.citations.map((c) => (
@@ -90,13 +110,12 @@ export function ChatPanel({
               Retrieving matching passages...
             </div>
           )}
-          <div ref={chatEndRef} />
         </div>
-      </ScrollArea>
+      </div>
 
       {/* Starter questions */}
       {starterQuestions.length > 0 && (
-        <div className="border-t border-zinc-800 px-4 py-2 flex flex-wrap gap-1.5">
+        <div className="shrink-0 border-t border-zinc-800 px-4 py-2 flex flex-wrap gap-1.5">
           {starterQuestions.map((q) => (
             <button
               key={q}
@@ -113,7 +132,7 @@ export function ChatPanel({
       {/* Input */}
       <form
         onSubmit={handleSubmit}
-        className="border-t border-zinc-800 p-3 flex items-center gap-2"
+        className="shrink-0 border-t border-zinc-800 p-3 flex items-center gap-2"
       >
         <Textarea
           rows={2}
