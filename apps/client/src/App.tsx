@@ -1,4 +1,4 @@
-import { Outlet, useNavigate } from 'react-router';
+import { Outlet, useLocation, useNavigate } from 'react-router';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from '@/context/AuthContext';
 import { NotebookProvider } from '@/context/NotebookContext';
@@ -9,12 +9,13 @@ export default function App() {
 
   const {data: session } = authClient.useSession();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   
   useEffect(() => {
-    if (session) {
-      navigate('/notebooks');
+    if (session && pathname === '/') {
+      navigate('/notebooks', { replace: true });
     }
-  }, [session]);
+  }, [session, pathname, navigate]);
 
   return (
     <AuthProvider>
