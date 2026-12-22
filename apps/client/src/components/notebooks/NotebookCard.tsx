@@ -9,6 +9,15 @@ interface NotebookCardProps {
   onDelete: (id: string) => void;
 }
 
+function formatUpdatedAt(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat(undefined, {
+    month: 'short', day: 'numeric', year: 'numeric',
+    hour: 'numeric', minute: '2-digit',
+  }).format(date);
+}
+
 export function NotebookCard({ notebook, onOpen, onDelete }: NotebookCardProps) {
   return (
     <Card
@@ -16,10 +25,10 @@ export function NotebookCard({ notebook, onOpen, onDelete }: NotebookCardProps) 
       className="group relative flex flex-col justify-between border-zinc-800/80 bg-zinc-900/40 p-5 transition-colors hover:border-zinc-700 hover:bg-zinc-900/70 cursor-pointer"
     >
       <div>
-        <div className="mb-3 flex items-center justify-between gap-2">
-          {/* <Badge variant="outline" className="border-zinc-800 bg-zinc-900/70 text-zinc-300">
-            {notebook.category}
-          </Badge> */}
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="min-w-0 text-[15px] font-semibold tracking-tight text-zinc-100 group-hover:text-white">
+            {notebook.title}
+          </h3>
           <button
             type="button"
             aria-label={`Delete ${notebook.title}`}
@@ -27,14 +36,11 @@ export function NotebookCard({ notebook, onOpen, onDelete }: NotebookCardProps) 
               e.stopPropagation();
               onDelete(notebook.id);
             }}
-            className="rounded p-1 text-zinc-500 opacity-0 transition-opacity hover:bg-zinc-800 hover:text-red-400 group-hover:opacity-100"
+            className="shrink-0 rounded p-1 text-zinc-500 opacity-0 transition-opacity hover:bg-zinc-800 hover:text-red-400 focus-visible:opacity-100 group-hover:opacity-100"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
         </div>
-        <h3 className="text-[15px] font-semibold tracking-tight text-zinc-100 group-hover:text-white">
-          {notebook.title}
-        </h3>
         {/* <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-zinc-400">
           {notebook.description}
         </p> */}
@@ -46,7 +52,7 @@ export function NotebookCard({ notebook, onOpen, onDelete }: NotebookCardProps) 
           {notebook.sources?.length} {notebook.sources?.length === 1 ? 'source' : 'sources'}
         </span>
         <span className="inline-flex items-center gap-1 text-zinc-400 group-hover:text-zinc-200">
-          {notebook.updatedAt}
+          {formatUpdatedAt(notebook.updatedAt)}
           <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
         </span>
       </div>
