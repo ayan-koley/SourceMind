@@ -12,7 +12,7 @@ import type { SourceItem } from '@/context/NotebookContext';
 interface AddSourceDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAddSource: (source: SourceItem) => void;
+  onAddSource: (source: SourceItem) => void | Promise<void>;
 }
 
 type SourceKind = 'document' | 'web' | 'youtube' | 'text';
@@ -30,6 +30,7 @@ export function AddSourceDialog({ open, onOpenChange, onAddSource }: AddSourceDi
   const [content, setContent] = useState('');
   const [url, setUrl] = useState('');
   const [file, setFile] = useState<File | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const SelectedIcon = resourceTypes[kind].Icon;
 
   const reset = () => {
@@ -42,13 +43,15 @@ export function AddSourceDialog({ open, onOpenChange, onAddSource }: AddSourceDi
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (submitting) return;
     if (kind === 'text' && (!title.trim() || !content.trim())) return;
     if (kind === 'document' && !file) return;
     if ((kind === 'web' || kind === 'youtube') && !url.trim()) return;
 
     if (kind === 'youtube') {
-      const host = new URL(url).hostname.toLowerCase();
-      if (!['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be'].includes(host)) {
+      let host = '';
+      try { host = new URL(url).hostname.toLowerCase(); } catch { /* invalid URL */ }
+      if (!['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be', 'www.youtu.be'].includes(host)) {
         toast.error('Enter a YouTube URL');
         return;
       }
@@ -79,9 +82,16 @@ export function AddSourceDialog({ open, onOpenChange, onAddSource }: AddSourceDi
         text: p,
       })),
     };
-    onAddSource(source);
-    reset();
-    onOpenChange(false);
+    setSubmitting(true);
+    try {
+      await onAddSource(source);
+      reset();
+      onOpenChange(false);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not add resource');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -109,7 +119,7 @@ export function AddSourceDialog({ open, onOpenChange, onAddSource }: AddSourceDi
           {kind === 'document' && (
             <div className="space-y-1.5">
               <Label htmlFor="resource-file">Upload document</Label>
-              <Input id="resource-file" type="file" accept=".pdf,.txt,.md,.markdown" required onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+              <Input id="resource-file" type="file" accept=".pdf,.txt" required onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
             </div>
           )}
           {(kind === 'web' || kind === 'youtube') && (
@@ -130,7 +140,7 @@ export function AddSourceDialog({ open, onOpenChange, onAddSource }: AddSourceDi
           )}
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="ghost" onClick={() => { reset(); onOpenChange(false); }}>Cancel</Button>
-            <Button type="submit">Add resource</Button>
+            <Button type="submit" disabled={submitting}>{submitting ? 'Adding…' : 'Add resource'}</Button>
           </div>
         </form>
       </DialogContent>
