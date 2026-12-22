@@ -78,3 +78,22 @@ export async function listNotebookSources(
   });
   res.json({ sources });
 }
+
+export async function listNotebooks(req: Request, res: Response): Promise<void> {
+  if (!req.user?.id) {
+    res.status(401).json({ error: "Unauthorized: User ID is missing." });
+    return;
+  }
+
+  const notebooks = await prisma.notebook.findMany({
+    where: { userId: req.user.id },
+    select: {
+      id: true,
+      title: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+    orderBy: { createdAt: "desc" },
+  });
+  res.json({ notebooks });
+}
