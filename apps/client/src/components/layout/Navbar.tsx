@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { LogOut, Plus } from 'lucide-react';
+import { LogOut, Plus, CircleHelp } from 'lucide-react';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/context/AuthContext';
 import { authClient } from '@/lib/auth-client';
@@ -10,6 +12,34 @@ import { authClient } from '@/lib/auth-client';
 interface NavbarProps {
   variant?: 'marketing' | 'app';
   onCreateNotebookClick?: () => void;
+}
+
+function TutorialButton() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
+        <CircleHelp className="size-4" /> How to use
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="border-zinc-800 bg-zinc-950 text-zinc-100 sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>How to use SourceMind</DialogTitle>
+            <DialogDescription>Watch the video guide.</DialogDescription>
+          </DialogHeader>
+          {open && <div className="aspect-video overflow-hidden rounded-lg">
+            <iframe
+              className="h-full w-full"
+              src="https://www.youtube-nocookie.com/embed/Sl8QQGCgY80"
+              title="How to use SourceMind"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+            />
+          </div>}
+        </DialogContent>
+      </Dialog>
+    </>
+  );
 }
 
 function GitHubButton() {
@@ -49,6 +79,7 @@ export function Navbar({ variant = 'app', onCreateNotebookClick }: NavbarProps) 
             <BrandLogo size={22} />
           </Link>
           <div className="flex items-center gap-2">
+            <TutorialButton />
             <GitHubButton />
             {user ? (
               <Button size="sm" onClick={() => navigate('/notebooks')} className={'cursor-pointer'}>
@@ -77,17 +108,18 @@ export function Navbar({ variant = 'app', onCreateNotebookClick }: NavbarProps) 
   return (
     <header className="sticky top-0 z-30 border-b border-zinc-900 bg-zinc-950/90 backdrop-blur-md">
       <div className="flex h-14 w-full items-center justify-between px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-6">
-          <Link to="/" className="focus:outline-none">
+        <div className="flex h-full items-center gap-6">
+          <Link to="/" className="inline-flex h-8 items-center rounded-md focus-visible:outline-2 focus-visible:outline-ring">
             <BrandLogo size={22} />
           </Link>
-          <nav className="hidden items-center gap-1 sm:flex">
-            <Button variant="ghost" size="sm" className="text-zinc-100" onClick={() => navigate('/notebooks')}>
+          <nav className="hidden h-full items-center sm:flex">
+            <Link to="/notebooks" className="inline-flex h-8 items-center rounded-md px-2.5 text-sm font-medium leading-none text-zinc-100 hover:bg-zinc-900 focus-visible:outline-2 focus-visible:outline-ring">
               Notebooks
-            </Button>
+            </Link>
           </nav>
         </div>
         <div className="flex items-center gap-2.5">
+          <TutorialButton />
           <GitHubButton />
           {onCreateNotebookClick && (
             <Button
