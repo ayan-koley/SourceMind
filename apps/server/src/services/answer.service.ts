@@ -1,10 +1,10 @@
 import { groq } from '@ai-sdk/groq';
 import { generateText, streamText } from 'ai';
 import { env } from '../config/clients.js';
-import { formatHistory } from './query-enhancement.service.js';
+import { formatHistory } from './chat-history.service.js';
 import { INSUFFICIENT, QueryError, type HistoryMessage, type ScoredChunk } from './rag.types.js';
 
-// Generate a complete grounded answer in one shot when streaming is disabled.
+
 export async function generateGroundedAnswer(query: string, history: HistoryMessage[], chunks: ScoredChunk[]): Promise<string> {
   try {
     const result = await generateText({
@@ -22,7 +22,7 @@ export async function generateGroundedAnswer(query: string, history: HistoryMess
   }
 }
 
-// Stream grounded answer tokens to the caller via onDelta and return the full trimmed text for persistence.
+
 export async function streamGroundedAnswer(
   query: string,
   history: HistoryMessage[],
@@ -46,7 +46,7 @@ export async function streamGroundedAnswer(
   }
 }
 
-// System instructions enforcing strict source-only grounding and inline [n] citation markers.
+// System instructions
 function groundedSystemPrompt(): string {
   return [
     'You are SourceMind, a research assistant.',
@@ -61,7 +61,7 @@ function groundedSystemPrompt(): string {
   ].join(' ');
 }
 
-// Format chat history, numbered source excerpts, and the user's question into the final LLM prompt.
+
 function groundedPrompt(query: string, history: HistoryMessage[], chunks: ScoredChunk[]): string {
   const excerpts = chunks
     .map((chunk, index) => {
