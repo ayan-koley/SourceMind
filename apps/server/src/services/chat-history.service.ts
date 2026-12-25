@@ -119,3 +119,11 @@ function readCitations(value: Prisma.JsonValue | null): Citation[] | null {
   const parsed = z.array(citationSchema).safeParse(value);
   return parsed.success ? parsed.data : null;
 }
+
+// Render recent chat turns concisely (truncated to 500 chars per turn) for prompt context.
+export function formatHistory(messages: HistoryMessage[]): string {
+  if (!messages.length) return 'No previous messages.';
+  return messages
+    .map((message) => `${message.role === 'USER' ? 'User' : 'Assistant'}: ${message.content.slice(0, 500)}`)
+    .join('\n');
+}
