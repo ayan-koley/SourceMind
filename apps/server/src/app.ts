@@ -15,7 +15,7 @@ const app = express();
 const env = loadEnv();
 
 app.use(cors({
-  origin: 'http://localhost:5173',
+  origin: ['http://localhost:5173', 'https://sourcemind.ayankoley.me'],
   credentials: true,
 }));
 app.all("/api/auth/{*any}", toNodeHandler(auth)); // better-auth routes

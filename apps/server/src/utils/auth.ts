@@ -12,4 +12,8 @@ export const auth = betterAuth({
     advanced: {
         disableOriginCheck: process.env.NODE_ENV !== "production",
     },
+    trustedOrigins: [
+        'http://localhost:5173',
+        'https://sourcemind.ayankoley.me'
+    ]
 });
