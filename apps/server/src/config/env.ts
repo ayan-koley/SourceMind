@@ -24,6 +24,8 @@ const envSchema = z.object({
   GROQ_CHAT_MODEL: z.string().default('openai/gpt-oss-20b'),
   CRAWL4AI_URL: z.string().url().default('https://api.crawl4ai.com'),
   CRAWL4AI_API_KEY: z.string().optional().default(''),
+  FFMPEG_PATH: z.string().default('ffmpeg'),
+  YTDLP_PATH: z.string().default('yt-dlp'),
 });
 
 export type Env = z.infer<typeof envSchema>;
