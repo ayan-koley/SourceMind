@@ -3,14 +3,14 @@ import { getEncoding } from "js-tiktoken";
 
 interface SemanticUnit {
   text: string;
-  startTime: number;
-  endTime: number;
+  startSecond: number;
+  endSecond: number;
 }
 
 export interface Chunk {
   text: string;
-  startTime: number;
-  endTime: number;
+  startSecond: number;
+  endSecond: number;
   tokenCount: number;
 }
 
@@ -49,8 +49,8 @@ export function buildChunks({
 
     chunks.push({
       text: currentUnits.map(unit => unit.text).join(" "),
-      startTime: currentUnits[0].startTime,
-      endTime: currentUnits[currentUnits.length - 1].endTime,
+      startSecond: currentUnits[0].startSecond,
+      endSecond: currentUnits[currentUnits.length - 1].endSecond,
       tokenCount: currentTokens,
     });
 
@@ -97,3 +97,4 @@ export function buildChunks({
 
   return chunks;
 }
+
