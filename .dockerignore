@@ -1,0 +1,10 @@
+.git
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+**/uploads
+**/*.tsbuildinfo
+**/*.log
+req_response
+apps/server/src/generated/prisma
