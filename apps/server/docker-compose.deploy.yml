@@ -1,8 +1,6 @@
 services:
   backend:
-    build:
-      context: ../..
-      dockerfile: apps/server/Dockerfile
+    image: ayandocker07/sourcemind-server:latest
     restart: unless-stopped
     env_file:
       - .env
