@@ -1,4 +1,4 @@
-FROM node:22-bookworm-slim
+FROM node:26.15.1-bookworm-slim
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg python3 python3-venv ca-certificates libgomp1 \
