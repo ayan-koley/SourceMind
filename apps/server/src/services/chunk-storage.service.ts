@@ -49,26 +49,33 @@ export async function storeChunkDocuments(
 ): Promise<number> {
   if (!documents.length) throw new Error('No text chunks were produced.');
   await ensureCollection();
-  await qdrant.delete(env.QDRANT_COLLECTION, {
+  const clearSource = () => qdrant.delete(env.QDRANT_COLLECTION, {
     wait: true,
     filter: { must: [{ key: 'sourceId', match: { value: source.id } }] },
   });
-  for (let offset = 0; offset < documents.length; offset += 32) {
-    const batch = documents.slice(offset, offset + 32);
-    const vectors = await getEmbeddings().embedDocuments(batch.map(document => document.pageContent));
-    await qdrant.upsert(env.QDRANT_COLLECTION, {
-      wait: true,
-      points: batch.map((document, i) => ({
-        id: pointId(source.id, offset + i),
-        vector: vectors[i]!,
-        payload: {
-          notebookId: source.notebookId,
-          sourceId: source.id,
-          content: document.pageContent,
-          metadata: { ...document.metadata, chunkIndex: offset + i },
-        },
-      })),
-    });
+  await clearSource();
+  try {
+    for (let offset = 0; offset < documents.length; offset += 32) {
+      const batch = documents.slice(offset, offset + 32);
+      const vectors = await getEmbeddings().embedDocuments(batch.map(document => document.pageContent));
+      await qdrant.upsert(env.QDRANT_COLLECTION, {
+        wait: true,
+        points: batch.map((document, i) => ({
+          id: pointId(source.id, offset + i),
+          vector: vectors[i]!,
+          payload: {
+            notebookId: source.notebookId,
+            sourceId: source.id,
+            content: document.pageContent,
+            metadata: { ...document.metadata, chunkIndex: offset + i },
+          },
+        })),
+      });
+    }
+  } catch (error) {
+    // A retry must not inherit a partially written set of vectors.
+    await clearSource().catch(cleanupError => console.error('Could not remove partial source vectors:', cleanupError));
+    throw error;
   }
   return documents.length;
 }
