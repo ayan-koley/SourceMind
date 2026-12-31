@@ -70,7 +70,7 @@ function groundedPrompt(query: string, history: HistoryMessage[], chunks: Scored
         : chunk.location?.section
           ? `Section: ${chunk.location.section}`
           : chunk.location?.pageNumber
-            ? `Page: ${chunk.location.pageNumber}`
+            ? `Pages: ${chunk.location.pageNumber}–${chunk.location.pageEndNumber ?? chunk.location.pageNumber}`
             : undefined;
       const location = [chunk.title, chunk.sourceType, locationDetails, chunk.url].filter(Boolean).join(' | ');
       return `[${index + 1}] ${location}\n${chunk.content}`;
