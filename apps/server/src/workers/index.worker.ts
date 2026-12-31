@@ -3,6 +3,8 @@ import { RecursiveCharacterTextSplitter } from '@langchain/textsplitters';
 import { prisma, redis } from '../config/clients.js';
 import { formatTime, storeChunkDocuments } from '../services/chunk-storage.service.js';
 import { indexYoutube } from '../controllers/indexing/youtube.indexing.js';
+import { indexPdf } from '../modules/pdf/pdf.process.js';
+import { indexText } from '../modules/text/text.process.js';
 import { INDEX_QUEUE_NAME, type IndexJob } from '../services/queue.service.js';
 import { parseSource } from './parsers.js';
 // Split source text on paragraph, line, sentence, word, then character boundaries.
@@ -57,16 +59,6 @@ async function createChunkDocuments(parsed: Awaited<ReturnType<typeof parseSourc
     });
   }
 
-  if (parsed.pdfPages?.length) {
-    const documents = await Promise.all(parsed.pdfPages.map((page) =>
-      splitter.createDocuments([page.text], [{ ...baseMetadata, pageNumber: page.pageNumber }]),
-    ));
-    return documents.flatMap((pageDocuments) => pageDocuments.map((document) => ({
-      pageContent: document.pageContent,
-      metadata: { ...document.metadata, location: { pageNumber: document.metadata.pageNumber } },
-    })));
-  }
-
   const documents = await splitter.createDocuments([parsed.text], [baseMetadata]);
   let searchFrom = 0;
   return documents.map((document) => {
@@ -88,13 +80,21 @@ async function processJob(job: Job<IndexJob>): Promise<void> {
   const { sourceId } = job.data;
   const source = await prisma.source.findUnique({ where: { id: sourceId } });
   if (!source) return;
-  await prisma.source.update({ where: { id: sourceId }, data: { status: 'PROCESSING', error: null } });
-
   try {
+    await prisma.source.update({ where: { id: sourceId }, data: { status: 'PROCESSING', error: null, chunkCount: 0 } });
     let title = source.title;
     let chunkCount: number;
     if (source.type === 'YOUTUBE') {
       chunkCount = await indexYoutube(source);
+    } else if (source.type === 'PDF') {
+      const parsed = await parseSource(source);
+      if (!parsed.pdfPages?.length) throw new Error('No PDF pages were extracted.');
+      title = parsed.title;
+      chunkCount = await indexPdf({ ...source, title }, parsed.pdfPages);
+    } else if (source.type === 'TXT' || source.type === 'RAW_TEXT') {
+      const parsed = await parseSource(source);
+      title = parsed.title;
+      chunkCount = await indexText({ ...source, title, type: source.type }, parsed.text);
     } else {
       const parsed = await parseSource(source);
       title = parsed.title;
@@ -107,7 +107,7 @@ async function processJob(job: Job<IndexJob>): Promise<void> {
     const terminal = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
     await prisma.source.update({
       where: { id: sourceId },
-      data: terminal ? { status: 'FAILED', error: message.slice(0, 2_000) } : { status: 'PENDING', error: message.slice(0, 2_000) },
+      data: { status: terminal ? 'FAILED' : 'PENDING', error: message.slice(0, 2_000), chunkCount: 0 },
     });
     throw error;
   }
