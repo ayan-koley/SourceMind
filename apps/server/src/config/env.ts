@@ -22,6 +22,8 @@ const envSchema = z.object({
   CLOUDINARY_API_SECRET: z.string().optional().default(''),
   GROQ_API_KEY: z.string().optional().default(''),
   GROQ_CHAT_MODEL: z.string().default('openai/gpt-oss-20b'),
+  OLLAMA_BASE_URL: z.string().url().default('http://localhost:11434'),
+  OLLAMA_MODEL: z.string().min(1).default('qwen2.5:3b-instruct'),
   CRAWL4AI_URL: z.string().url().default('https://api.crawl4ai.com'),
   CRAWL4AI_API_KEY: z.string().optional().default(''),
   FFMPEG_PATH: z.string().default('ffmpeg'),
