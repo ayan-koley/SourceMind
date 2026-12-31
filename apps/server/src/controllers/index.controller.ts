@@ -121,7 +121,7 @@ export async function reindexSource(req: Request, res: Response): Promise<void> 
   let markedPending = false;
   try {
     await removeInactiveIndexJob(sourceId);
-    await prisma.source.update({ where: { id: sourceId }, data: { status: 'PENDING', error: null } });
+    await prisma.source.update({ where: { id: sourceId }, data: { status: 'PENDING', error: null, chunkCount: 0 } });
     markedPending = true;
     const jobId = await enqueueIndexing(sourceId);
     res.status(202).json({ sourceId, status: 'PENDING', jobId });
@@ -141,6 +141,7 @@ export async function deleteSource(req: Request, res: Response): Promise<void> {
   const source = await prisma.source.findUnique({ where: { id: params.data.sourceId } });
   if (!source) { res.status(404).json({ error: 'Source not found.' }); return; }
   try {
+    await removeInactiveIndexJob(source.id);
     const collection = await qdrant.collectionExists(env.QDRANT_COLLECTION);
     if (collection.exists) {
       await qdrant.delete(env.QDRANT_COLLECTION, { wait: true, filter: { must: [{ key: 'sourceId', match: { value: source.id } }] } });
@@ -149,6 +150,7 @@ export async function deleteSource(req: Request, res: Response): Promise<void> {
     await prisma.source.delete({ where: { id: source.id } });
     res.status(204).end();
   } catch (error) {
-    res.status(502).json({ error: error instanceof Error ? error.message : 'Could not delete source.' });
+    const message = error instanceof Error ? error.message : 'Could not delete source.';
+    res.status(message.includes('already being indexed') ? 409 : 502).json({ error: message });
   }
 }
