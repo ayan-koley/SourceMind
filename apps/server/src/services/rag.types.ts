@@ -20,6 +20,7 @@ export const citationLocationSchema = z.object({
   startTimeSeconds: z.number().int().nonnegative().optional(),
   endTimeSeconds: z.number().int().nonnegative().optional(),
   pageNumber: z.number().int().positive().optional(),
+  pageEndNumber: z.number().int().positive().optional(),
   section: z.string().optional(),
   sectionAnchor: z.string().optional(),
 }).partial();
