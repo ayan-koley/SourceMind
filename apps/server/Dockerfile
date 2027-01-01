@@ -7,7 +7,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 ENV PATH="/opt/yt-dlp/bin:$PATH"
-WORKDIR /app
+WORKDIR /apps
 
 COPY package.json package-lock.json ./
 COPY apps/server/package.json ./apps/server/package.json
