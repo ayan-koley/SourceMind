@@ -40,7 +40,7 @@ export function NotFoundPage() {
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <Button
               className="bg-[#FFC91F] text-[#20150c] hover:bg-[#e5b31b]"
-              onClick={() => navigate('/notebooks')}
+              onClick={() => navigate('/')}
             >
               <ArrowLeft className="h-4 w-4" />
               Back to notebooks
