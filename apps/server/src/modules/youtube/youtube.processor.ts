@@ -10,6 +10,8 @@ import { downloadYoutubeAudio } from "./youtube.audio.js";
 import { embedSentences } from "./youtube.embed.js";
 import { TranscriptSegment } from "./youtube.type.js";
 import { transcribeAudio } from "./youtube.transcript.js";
+import { parseYoutubeCaptions } from "./youtube.captions.js";
+import { storeYoutubeChunks } from "../ingestion/chunkers/youtube.chunker.js";
 
 export async function semanticTimestampChunker(
   segments: string | readonly TranscriptSegment[],
@@ -43,3 +45,19 @@ async function youtubeIngestion(url: string): Promise<TranscriptSegment[]> {
 }
 
 export { youtubeIngestion };
+
+export async function indexYoutubeCaptions(
+  source: { id: string; notebookId: string; title: string; url: string | null },
+  vtt: string,
+): Promise<number> {
+  return indexYoutubeTranscript(source, parseYoutubeCaptions(vtt));
+}
+
+export async function indexYoutubeTranscript(
+  source: { id: string; notebookId: string; title: string; url: string | null },
+  segments: readonly TranscriptSegment[],
+): Promise<number> {
+  if (!segments.length) throw new Error('No timestamped YouTube captions are available.');
+  const chunks = await semanticTimestampChunker(segments);
+  return storeYoutubeChunks(source, chunks);
+}
