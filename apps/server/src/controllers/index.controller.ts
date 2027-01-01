@@ -3,6 +3,7 @@ import { prisma, qdrant, env } from '../config/clients.js';
 import { enqueueIndexing, removeInactiveIndexJob } from '../services/queue.service.js';
 import { deleteSourceFile, uploadSourceFile } from '../services/storage.service.js';
 import { sourceIdParamSchema, sourceRequestSchema, sourceTypeParamSchema } from '../schemas/index.js';
+import { parseYoutubeCaptions } from '../modules/youtube/youtube.captions.js';
 
 function badRequest(res: Response, error: unknown): void {
   res.status(400).json({ error: error instanceof Error ? error.message : 'Invalid request.' });
@@ -66,6 +67,7 @@ export async function createSource(req: Request, res: Response): Promise<void> {
       }
       type = sourceType === 'youtube' ? 'YOUTUBE' : 'WEB';
       title ||= url.hostname;
+      if (type === 'YOUTUBE' && input.vtt) parseYoutubeCaptions(input.vtt);
     } else {
       if (!input.text) { res.status(400).json({ error: 'A text value is required.' }); return; }
       type = 'RAW_TEXT';
@@ -80,7 +82,7 @@ export async function createSource(req: Request, res: Response): Promise<void> {
         title,
         originalName: file?.originalname,
         url: input.url,
-        textContent: type === 'RAW_TEXT' ? input.text : undefined,
+        textContent: type === 'RAW_TEXT' ? input.text : type === 'YOUTUBE' ? input.vtt : undefined,
         storageId: fileInfo?.id,
         storageUrl: fileInfo?.url,
       },
