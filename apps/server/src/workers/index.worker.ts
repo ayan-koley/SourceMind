@@ -5,6 +5,8 @@ import { formatTime, storeChunkDocuments } from '../services/chunk-storage.servi
 import { indexYoutube } from '../controllers/indexing/youtube.indexing.js';
 import { indexPdf } from '../modules/pdf/pdf.process.js';
 import { indexText } from '../modules/text/text.process.js';
+import { indexWeb } from '../modules/web/web.processor.js';
+import { downloadSourceFile } from '../services/storage.service.js';
 import { INDEX_QUEUE_NAME, type IndexJob } from '../services/queue.service.js';
 import { parseSource } from './parsers.js';
 // Split source text on paragraph, line, sentence, word, then character boundaries.
@@ -85,16 +87,29 @@ async function processJob(job: Job<IndexJob>): Promise<void> {
     let title = source.title;
     let chunkCount: number;
     if (source.type === 'YOUTUBE') {
-      chunkCount = await indexYoutube(source);
+      if (source.textContent) {
+        chunkCount = await indexYoutube(source);
+      } else {
+        const parsed = await parseSource(source);
+        if (!parsed.youtubeSegments?.length) throw new Error('No timestamped YouTube captions were found.');
+        title = parsed.title;
+        const segments = parsed.youtubeSegments.map(({ text, startMs, endMs }) => ({
+          text, startSecond: startMs / 1_000, endSecond: endMs / 1_000,
+        }));
+        chunkCount = await indexYoutube({ ...source, title }, segments);
+      }
     } else if (source.type === 'PDF') {
-      const parsed = await parseSource(source);
-      if (!parsed.pdfPages?.length) throw new Error('No PDF pages were extracted.');
-      title = parsed.title;
-      chunkCount = await indexPdf({ ...source, title }, parsed.pdfPages);
+      if (!source.storageId) throw new Error('PDF source has no Cloudinary asset ID.');
+      const pdf = await downloadSourceFile(source.storageId, source.originalName);
+      chunkCount = await indexPdf(source, pdf);
     } else if (source.type === 'TXT' || source.type === 'RAW_TEXT') {
       const parsed = await parseSource(source);
       title = parsed.title;
       chunkCount = await indexText({ ...source, title, type: source.type }, parsed.text);
+    } else if (source.type === 'WEB') {
+      const result = await indexWeb(source);
+      title = result.title;
+      chunkCount = result.chunkCount;
     } else {
       const parsed = await parseSource(source);
       title = parsed.title;
