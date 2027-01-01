@@ -11,7 +11,7 @@ WORKDIR /app
 
 COPY package.json package-lock.json ./
 COPY apps/server/package.json ./apps/server/package.json
-RUN npm ci --workspace=apps/server --include-workspace-root
+RUN npm ci
 
 COPY apps/server/src ./apps/server/src
 COPY apps/server/types ./apps/server/types
