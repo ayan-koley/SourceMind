@@ -14,6 +14,6 @@ export const auth = betterAuth({
     },
     trustedOrigins: [
         'http://localhost:5173',
-        'https://sourcemind.ayankoley.me'
+        'https://sourcemind.ayankoley.me/'
     ]
 });
