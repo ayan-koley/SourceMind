@@ -8,6 +8,7 @@ export const sourceRequestSchema = z.object({
   title: z.string().trim().min(1).max(200).optional(),
   url: z.string().url().max(2_048).optional(),
   text: z.string().trim().min(1).max(5_000_000).optional(),
+  vtt: z.string().min(1).max(5_000_000).optional(),
 });
 export const sourceIdParamSchema = z.object({
   sourceId: z.string().min(1).max(128),
