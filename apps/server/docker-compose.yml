@@ -9,19 +9,36 @@ services:
     env_file:
       - .env
     depends_on:
-      - postgres
-      - redis
-      - qdrant
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
     restart: unless-stopped
 
   postgres:
     image: postgres:17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sourcemind}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sourcemind-dev}
+      POSTGRES_DB: ${POSTGRES_DB:-sourcemind}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sourcemind} -d ${POSTGRES_DB:-sourcemind}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
     volumes:
       - postgres_data:/var/lib/postgresql/data
     restart: unless-stopped
 
   redis:
     image: redis:7
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
     volumes:
       - redis_data:/data
     restart: unless-stopped
